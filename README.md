@@ -66,6 +66,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 15. [SignalR](#15-signalr)
 
+16. [Comparar objetos](#16-comparar-objetos)
+
 ---
 
 ## 1. Delegados
@@ -439,5 +441,31 @@ Matices respecto al artículo: hub tipado en lugar de nombres de método en stri
 |---|---|
 | `SendAsync` sobre los clientes de un hub tipado | CS1929 |
 | Un método de `IClienteTaller` que no devuelve `Task` | `InvalidOperationException` al crear el proxy (en ejecución) |
+
+---
+
+## 16. Comparar objetos
+
+"¿Son iguales?" depende del tipo: por referencia (una entidad como `Coche`), por la regla que decida la clase (`Cliente`: el mismo NIF), por valor generado (records) o a medida para una operación (`IEqualityComparer<T>`). Revisando el dominio con esa lupa aparecieron dos fallos reales: `InformeInspeccion` y `Presupuesto` son records **con una colección dentro**, y la igualdad que genera el compilador compara esa colección por referencia. Dos informes idénticos no eran iguales y un `HashSet` los guardaba dos veces.
+
+Demostración en [Avanzado16CompararObjetos.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado16CompararObjetos.cs) · pruebas en [ComparacionTests.cs](tests/AutoShop.Tests/Avanzado/ComparacionTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| `InformeInspeccion` / `Presupuesto` | `Equals(T?)` y `GetHashCode` a mano en un record: `SequenceEqual` de la lista y `HashCode` con los mismos datos |
+| `Presupuesto.Diferencias` | Comparar dos versiones: líneas emparejadas por concepto (sin distinguir mayúsculas), no por posición |
+| [Matricula.cs](src/AutoShop.Store/Matricula.cs) | `IComparable<Matricula>` y operadores `<`, `>`: el orden natural es la antigüedad (letras primero), no el del texto, y es coherente con la igualdad |
+| [ComparadoresVehiculos.cs](src/AutoShop.Store/Comparacion/ComparadoresVehiculos.cs) | `MismoModelo` (`IEqualityComparer` con un hash que también ignora mayúsculas) y `PorMarcaYModelo` (`Comparer<T>.Create`) |
+| `ComparacionTests` | `Assert.Equivalent` para comparar la estructura en un test sin tocar el `Equals` del dominio |
+
+Matices respecto al artículo: un record no compara el contenido de sus colecciones; `Equals` y `GetHashCode` van siempre juntos (si no, `Dictionary` y `HashSet` fallan en silencio); las claves de un diccionario deben ser inmutables (la demo enseña una que cambia y ya no se encuentra); y una entidad no debe tener igualdad por valor: para "mismo modelo" se pasa un comparador a la operación.
+
+| Regla | Error |
+|---|---|
+| `==` entre dos `struct` normales | CS0019 |
+| `Equals` sin `GetHashCode` en una clase | CS0659 |
+| `Equals(R?)` a mano en un record sin `GetHashCode` | CS8851 |
+| `Equals(R?)` no virtual en un record heredable | CS8872 |
+| Escribir `Equals(object)` en un record | CS0111 |
 
 ---

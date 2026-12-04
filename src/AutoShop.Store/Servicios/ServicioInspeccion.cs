@@ -18,6 +18,34 @@ public sealed record InformeInspeccion(
     // lista, la LISTA sí puede cambiar. Antes, quien llamaba a InspeccionarAsync(m, defectos, ...) con una List y la
     // modificaba después, cambiaba también el informe ya emitido. Ahora se guarda una COPIA inmutable.
     public IReadOnlyList<string> Defectos { get; init; } = [.. Defectos ?? throw new ArgumentNullException(nameof(Defectos))];
+
+    // Avanzado 16 · La igualdad que GENERA un record compara cada propiedad con EqualityComparer<T>.Default. Para una
+    // lista eso es comparar REFERENCIAS: dos informes idénticos, cada uno con su copia de ["Frenos"], NO eran
+    // iguales, y un HashSet<InformeInspeccion> los guardaba dos veces. Se sustituye por una igualdad que compara
+    // los defectos elemento a elemento (en orden: el orden es el de las reglas, y forma parte del informe).
+    // Si se escribe Equals, hay que escribir GetHashCode con los MISMOS datos: iguales ⇒ mismo hash.
+    public bool Equals(InformeInspeccion? other) =>
+        other is not null
+        && Matricula == other.Matricula
+        && Aprobado == other.Aprobado
+        && Fecha == other.Fecha
+        && FechaLimiteReparacion == other.FechaLimiteReparacion
+        && Defectos.SequenceEqual(other.Defectos, StringComparer.Ordinal);
+
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(Matricula, StringComparer.Ordinal);
+        hash.Add(Aprobado);
+        hash.Add(Fecha);
+        hash.Add(FechaLimiteReparacion);
+        foreach (string defecto in Defectos)
+        {
+            hash.Add(defecto, StringComparer.Ordinal);
+        }
+
+        return hash.ToHashCode();
+    }
 }
 
 public sealed class VehiculoNoEncontradoException : AutoShopException
