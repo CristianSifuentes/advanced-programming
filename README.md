@@ -13,6 +13,7 @@ dotnet run --project src/AutoShop.App
 ```
 
 - `dotnet run` ejecuta las lecciones del curso avanzado en orden. Para una sola: `dotnet run --project src/AutoShop.App -- 7` (se pueden pasar varios números). Con `-- intermedio` se ejecutan las demostraciones del curso intermedio.
+- La API en tiempo real (lección 15): `dotnet run --project src/AutoShop.Api` y abrir http://localhost:5080.
 - `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`.
 - El proyecto compila con `Nullable` y `TreatWarningsAsErrors`: un aviso es un error.
 
@@ -25,6 +26,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | [src/AutoShop.Store/](src/AutoShop.Store/) | Biblioteca del dominio: vehículos, piezas, clientes y el taller |
 | [src/AutoShop.Data/](src/AutoShop.Data/) | Acceso a datos con MySQL (lección 6); esquema en [database/](database/) |
 | [src/AutoShop.Externos/](src/AutoShop.Externos/) | Servicios externos por HTTP: cliente tipado con `IHttpClientFactory` y resiliencia (lección 13) |
+| [src/AutoShop.Api/](src/AutoShop.Api/) | API web con minimal APIs y un hub de SignalR; pantalla de la sala de espera en `wwwroot` (lección 15) |
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
 | [tests/AutoShop.Tests/](tests/AutoShop.Tests/) | Pruebas unitarias xUnit + Moq |
@@ -61,6 +63,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 13. [HttpClient](#13-httpclient)
 
 14. [Localización e idiomas](#14-localización-e-idiomas)
+
+15. [SignalR](#15-signalr)
 
 ---
 
@@ -407,5 +411,33 @@ Matices respecto al artículo: el artículo localiza según `Accept-Language` (l
 | Usar la clase generada `Mensajes` fuera de AutoShop.Store (es `internal`) | CS0122 |
 | Reasignar `CultureInfo.InvariantCulture` | CS0200 |
 | Pedir `es-ES` con `InvariantGlobalization=true` | `CultureNotFoundException` (en ejecución) |
+
+---
+
+## 15. SignalR
+
+El taller pasa a vivir en un servidor: **AutoShop.Api** (minimal APIs + SignalR). Las acciones llegan por HTTP (un vehículo entra en la cola, pasa a boxes, se inspecciona) y las notificaciones salen al momento a quien esté conectado: la pantalla de la sala de espera ve los turnos, y el propietario que **sigue su matrícula** recibe el resultado de su inspección (y nadie más).
+
+Demostración en [Avanzado15SignalR.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado15SignalR.cs) (arranca la API dentro del proceso y conecta dos clientes .NET) · pruebas en [SignalRTests.cs](tests/AutoShop.Tests/Avanzado/SignalRTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [TallerHub.cs](src/AutoShop.Api/TiempoReal/TallerHub.cs) | Hub fuertemente tipado (`Hub<IClienteTaller>`), grupos por matrícula, `HubException` con un mensaje que sí llega al cliente, DTOs como contrato |
+| [PuenteTallerSignalR.cs](src/AutoShop.Api/TiempoReal/PuenteTallerSignalR.cs) | Los eventos de dominio de la lección 2 reenviados con `IHubContext` desde un `IHostedService`, que se desuscribe al parar; manejadores `async void` con su propio `try/catch` |
+| [TallerEnVivo.cs](src/AutoShop.Api/TallerEnVivo.cs) | La cola y el repositorio en memoria no son seguros entre hilos: acceso en exclusiva con `SemaphoreSlim` (se puede esperar con `await`, a diferencia de `lock`) |
+| [ApiTaller.cs](src/AutoShop.Api/ApiTaller.cs) | Endpoints con `TypedResults` (200, 204, 404, 409) y la misma aplicación para `Program`, la demo y los tests |
+| [index.html](src/AutoShop.Api/wwwroot/index.html) | El cliente JavaScript: reconexión automática y `textContent` en lugar de `innerHTML` |
+| `SignalRTests` | `WebApplicationFactory` + cliente .NET de SignalR sobre el `TestServer`; diez peticiones simultáneas no corrompen la cola |
+
+```bash
+dotnet run --project src/AutoShop.Api      # http://localhost:5080
+```
+
+Matices respecto al artículo: hub tipado en lugar de nombres de método en strings; por la red viajan DTOs, no objetos de dominio; los grupos deciden quién recibe qué (en producción, además, autenticación: hoy cualquiera puede seguir cualquier matrícula); y con varios servidores hace falta un *backplane* (Redis) o Azure SignalR, porque cada servidor solo conoce sus conexiones.
+
+| Regla | Error |
+|---|---|
+| `SendAsync` sobre los clientes de un hub tipado | CS1929 |
+| Un método de `IClienteTaller` que no devuelve `Task` | `InvalidOperationException` al crear el proxy (en ejecución) |
 
 ---

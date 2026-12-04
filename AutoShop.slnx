@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/AutoShop.Api/AutoShop.Api.csproj" />
     <Project Path="src/AutoShop.App/AutoShop.App.csproj" />
     <Project Path="src/AutoShop.Data/AutoShop.Data.csproj" />
     <Project Path="src/AutoShop.Externos/AutoShop.Externos.csproj" />

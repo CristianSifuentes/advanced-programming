@@ -32,6 +32,12 @@
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
+  <!-- Avanzado 15 · Probar la API y el hub de SignalR en memoria (TestServer) y el cliente .NET de SignalR. -->
+  <ItemGroup Label="Web">
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
+  </ItemGroup>
+
   <!-- Avanzado 13 · HttpClient con IHttpClientFactory, clientes tipados y resiliencia. -->
   <ItemGroup Label="Http">
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />

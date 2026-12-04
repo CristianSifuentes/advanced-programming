@@ -11,10 +11,12 @@
     <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
     <ProjectReference Include="..\AutoShop.Data\AutoShop.Data.csproj" />
     <ProjectReference Include="..\AutoShop.Externos\AutoShop.Externos.csproj" />
+    <ProjectReference Include="..\AutoShop.Api\AutoShop.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
   </ItemGroup>
 
 </Project>
