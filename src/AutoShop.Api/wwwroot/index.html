@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoShop · Sala de espera</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; color: #1f2933; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 2rem; }
+    #estado { font-size: .85rem; color: #52606d; }
+    ul { list-style: none; padding: 0; } li { padding: .45rem .6rem; border-bottom: 1px solid #e4e7eb; }
+    .aprobado { color: #1b7f3b; } .suspenso { color: #b3261e; }
+    form { display: flex; gap: .5rem; } input { flex: 1; padding: .4rem; } button { padding: .4rem .9rem; }
+  </style>
+</head>
+<body>
+  <!-- Avanzado 15 · Cliente JavaScript de SignalR: la pantalla de la sala de espera y "seguir mi vehículo". -->
+  <h1>AutoShop · Sala de espera</h1>
+  <p id="estado">Conectando…</p>
+
+  <h2>Turnos</h2>
+  <ul id="turnos"></ul>
+
+  <h2>Seguir mi vehículo</h2>
+  <form id="seguir">
+    <input id="matricula" placeholder="1234 BCD" autocomplete="off">
+    <button type="submit">Seguir</button>
+  </form>
+  <ul id="inspecciones"></ul>
+
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@11.0.0/dist/browser/signalr.min.js"></script>
+  <script>
+    const estado = document.getElementById("estado");
+    const conexion = new signalR.HubConnectionBuilder()
+      .withUrl("/hubs/taller")
+      .withAutomaticReconnect()          // si se cae la red, reintenta (0, 2, 10 y 30 s)
+      .build();
+
+    // textContent, nunca innerHTML: los datos vienen del servidor, pero escribirlos como HTML abre la puerta a XSS.
+    function anotar(lista, texto, clase) {
+      const li = document.createElement("li");
+      li.textContent = `${new Date().toLocaleTimeString()} · ${texto}`;
+      if (clase) li.className = clase;
+      document.getElementById(lista).prepend(li);
+    }
+
+    // Los nombres coinciden con los métodos de IClienteTaller (en camelCase o tal cual: SignalR no distingue).
+    conexion.on("VehiculoEnCola", t => anotar("turnos", `Turno ${t.posicion}: ${t.vehiculo} (en espera: ${t.enEspera})`));
+    conexion.on("VehiculoAPasar", t => anotar("turnos", `Pase a boxes: ${t.vehiculo}`));
+    conexion.on("InspeccionTerminada", i => anotar("inspecciones",
+      `${i.matricula}: ${i.aprobado ? "favorable" : "desfavorable — " + i.defectos.join(", ")}`,
+      i.aprobado ? "aprobado" : "suspenso"));
+
+    conexion.onreconnecting(() => estado.textContent = "Reconectando…");
+    conexion.onreconnected(() => estado.textContent = "Conectado (los grupos se pierden al reconectar: vuelve a seguir tu vehículo)");
+
+    document.getElementById("seguir").addEventListener("submit", async e => {
+      e.preventDefault();
+      try {
+        const normalizada = await conexion.invoke("SeguirVehiculo", document.getElementById("matricula").value);
+        anotar("inspecciones", `Siguiendo ${normalizada}`);
+      } catch (error) {
+        anotar("inspecciones", error.message, "suspenso");   // el mensaje de la HubException
+      }
+    });
+
+    conexion.start()
+      .then(() => estado.textContent = `Conectado por ${conexion.connection.transport.name ?? "SignalR"}`)
+      .catch(error => estado.textContent = `Sin conexión: ${error}`);
+  </script>
+</body>
+</html>

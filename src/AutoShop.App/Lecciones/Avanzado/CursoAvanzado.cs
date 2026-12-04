@@ -30,6 +30,7 @@ public static class CursoAvanzado
         (12, "yield", Avanzado12Yield.EjecutarAsync),
         (13, "HttpClient", Avanzado13HttpClient.EjecutarAsync),
         (14, "Localización", Avanzado14Localizacion.EjecutarAsync),
+        (15, "SignalR", Avanzado15SignalR.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
