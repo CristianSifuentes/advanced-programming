@@ -1,5 +1,7 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Globalization;
+using AutoShop.Store.Textos;
 
 namespace AutoShop.Store.Presupuestos;
 
@@ -44,6 +46,10 @@ public sealed record Presupuesto
     public decimal Subtotal => Lineas.Sum(static l => l.Importe);
 
     public decimal Total => Math.Round(Subtotal * (1 - Descuento), 2);
+
+    // Avanzado 14 · La línea del total para el cliente, en su idioma y siempre en euros.
+    public string Resumen(CultureInfo idioma) =>
+        TextosTaller.Formatear(nameof(Mensajes.PresupuestoTotal), idioma, Vehiculo, TextosTaller.Euros(Total, idioma));
 
     // "Métodos que modifican" en un tipo inmutable: devuelven OTRO presupuesto (como string.Replace o DateTime.AddDays).
     public Presupuesto ConLinea(string concepto, decimal importe)

@@ -6,6 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      Avanzado 14 · Antes 'true': modo invariante, sin datos de culturas (más pequeño, pero todo se formatea como en
+      inglés neutro y crear CultureInfo("es-ES") falla). Para localizar hacen falta los datos de ICU.
+    -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Solo se copian los ensamblados satélite de los paquetes NuGet en estos idiomas (no los ~15 que traen algunos). -->
+    <SatelliteResourceLanguages>es;en;pt</SatelliteResourceLanguages>
   </PropertyGroup>
 </Project>

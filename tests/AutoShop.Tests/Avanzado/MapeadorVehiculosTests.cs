@@ -22,6 +22,7 @@ public class MapeadorVehiculosTests
         Assert.Equal(coche.MostrarInformacion(), leido.MostrarInformacion());
         Assert.Equal(coche.Propietario, leido.Propietario);
         Assert.Equal("ana@example.com", leido.Propietario!.Email);
+        Assert.Equal("es-ES", leido.Propietario.Idioma.Name);   // Avanzado 14: sin indicarlo, el idioma por defecto
     }
 
     [Fact]
@@ -80,4 +81,19 @@ public class MapeadorVehiculosTests
     [InlineData("   ")]
     public void Repositorio_SinCadenaDeConexion_Lanza(string cadena) =>
         Assert.Throws<ArgumentException>(() => new RepositorioVehiculosMySql(cadena));
+
+    // Avanzado 14 · El idioma viaja como NOMBRE de cultura y vuelve como la misma cultura.
+    [Fact]
+    public void Propietario_IdaYVuelta_ConservaElIdioma()
+    {
+        Coche coche = new("Seat", "León", 220m, 4, 150m, "Gasolina", "Delantera")
+        {
+            Propietario = new Cliente("12345678Z", "Ana") { Idioma = System.Globalization.CultureInfo.GetCultureInfo("pt-PT") },
+        };
+
+        FilaVehiculo fila = MapeadorVehiculos.AFila(Clave, coche);
+
+        Assert.Equal("pt-PT", fila.PropietarioIdioma);
+        Assert.Same(System.Globalization.CultureInfo.GetCultureInfo("pt-PT"), MapeadorVehiculos.ADominio(fila).Propietario?.Idioma);
+    }
 }
