@@ -28,6 +28,7 @@ public static class CursoAvanzado
         (10, "Tests de integración", Avanzado10TestsIntegracion.EjecutarAsync),
         (11, "IDisposable", Avanzado11IDisposable.EjecutarAsync),
         (12, "yield", Avanzado12Yield.EjecutarAsync),
+        (13, "HttpClient", Avanzado13HttpClient.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
