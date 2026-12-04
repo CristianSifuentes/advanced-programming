@@ -26,6 +26,7 @@ public static class CursoAvanzado
         (8, "Inmutabilidad", Avanzado08Inmutabilidad.EjecutarAsync),
         (9, "Patrón Result", Avanzado09PatronResult.EjecutarAsync),
         (10, "Tests de integración", Avanzado10TestsIntegracion.EjecutarAsync),
+        (11, "IDisposable", Avanzado11IDisposable.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
