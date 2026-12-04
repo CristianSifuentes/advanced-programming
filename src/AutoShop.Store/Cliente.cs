@@ -1,3 +1,6 @@
+using System.Globalization;
+using AutoShop.Store.Textos;
+
 namespace AutoShop.Store;
 
 // Lección 24 · Un tipo con == SOBRESCRITO, que es justo el caso en que el artículo
@@ -28,6 +31,9 @@ public sealed class Cliente : IEquatable<Cliente>
     // string? (con Nullable activado): el compilador OBLIGA a comprobarlo antes de usarlo.
     // Un cliente puede no haber dado email: null aquí significa "no lo sabemos", no un error.
     public string? Email { get; set; }
+
+    // Avanzado 14 · Idioma del cliente: en él se le escriben los avisos (palabras, fechas y números).
+    public CultureInfo Idioma { get; init; } = TextosTaller.IdiomaPorDefecto;
 
     // Lección 32: lo incrementa ServicioInspeccion con 'Propietario?.AvisosRecibidos += 1'.
     public int AvisosRecibidos { get; internal set; }

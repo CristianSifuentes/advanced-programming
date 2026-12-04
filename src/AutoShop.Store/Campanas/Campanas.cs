@@ -1,3 +1,5 @@
+using AutoShop.Store.Textos;
+
 namespace AutoShop.Store.Campanas;
 
 // ============================================================================
@@ -31,8 +33,8 @@ public sealed class ServicioCampanas(ICatalogoCampanas catalogo, INotificador no
         {
             await _notificador.EnviarAsync(
                 email,
-                $"Su {vehiculo.Marca} {vehiculo.Modelo} tiene {campanas.Count} campaña(s) de revisión: " +
-                string.Join("; ", campanas.Select(c => $"{c.Codigo} {c.Descripcion}")) + ". Pida cita en el taller.",
+                TextosTaller.Formatear(nameof(Mensajes.CampanasPendientes), vehiculo.Propietario.Idioma,
+                    vehiculo.Marca, vehiculo.Modelo, campanas.Count, string.Join("; ", campanas.Select(c => $"{c.Codigo} {c.Descripcion}"))),
                 cancelacion);
         }
 
