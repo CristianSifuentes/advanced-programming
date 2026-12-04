@@ -24,6 +24,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 |---|---|
 | [src/AutoShop.Store/](src/AutoShop.Store/) | Biblioteca del dominio: vehículos, piezas, clientes y el taller |
 | [src/AutoShop.Data/](src/AutoShop.Data/) | Acceso a datos con MySQL (lección 6); esquema en [database/](database/) |
+| [src/AutoShop.Externos/](src/AutoShop.Externos/) | Servicios externos por HTTP: cliente tipado con `IHttpClientFactory` y resiliencia (lección 13) |
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
 | [tests/AutoShop.Tests/](tests/AutoShop.Tests/) | Pruebas unitarias xUnit + Moq |
@@ -56,6 +57,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 11. [IDisposable](#11-idisposable)
 
 12. [yield](#12-yield)
+
+13. [HttpClient](#13-httpclient)
 
 ---
 
@@ -354,5 +357,27 @@ Matices respecto al artículo: la ventaja no es solo memoria, es poder parar; y 
 | `yield` dentro de un `finally` | CS1625 |
 | `await foreach` sobre una `List` | CS8415 |
 | Iterador asíncrono con `CancellationToken` sin `[EnumeratorCancellation]` | CS8425 |
+
+---
+
+## 13. HttpClient
+
+El taller consulta las **campañas de revisión** de los fabricantes a un servicio externo. Como con MySQL, el dominio define lo que necesita (`ICatalogoCampanas`, en `Store/Campanas`) y un proyecto nuevo, **AutoShop.Externos**, lo implementa con un cliente HTTP tipado registrado con `IHttpClientFactory` y la resiliencia estándar de Microsoft (reintentos, timeouts y circuit breaker sobre Polly v8).
+
+Demostración en [Avanzado13HttpClient.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado13HttpClient.cs) · pruebas en [HttpClientTests.cs](tests/AutoShop.Tests/Avanzado/HttpClientTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [ClienteCampanasHttp.cs](src/AutoShop.Externos/ClienteCampanasHttp.cs) | Cliente tipado: recibe el `HttpClient`, escapa la URL, `ResponseHeadersRead`, 404 → lista vacía, otros errores → `HttpRequestException`, JSON con `JsonSerializerContext` (sin reflexión, apto para Native AOT) |
+| [ServiciosExternos.cs](src/AutoShop.Externos/ServiciosExternos.cs) | `AddHttpClient<ICatalogoCampanas, ClienteCampanasHttp>` + `AddStandardResilienceHandler`, y la barra final de `BaseAddress` |
+| [Campanas.cs](src/AutoShop.Store/Campanas/Campanas.cs) | `ServicioCampanas`: avisa al propietario si hay campañas, sin saber que detrás hay HTTP |
+| [ManejadorHttpFalso.cs](tests/AutoShop.Tests/Dobles/ManejadorHttpFalso.cs) | Probar el cliente sin red, y el registro real cambiando solo el último manejador: dos 503 se reintentan, un 400 no |
+
+Matices respecto al artículo: `new HttpClient()` por petición agota los puertos (conexiones en `TIME_WAIT`) y un `HttpClient` estático para siempre no se entera de los cambios de DNS; la factoría recicla los manejadores. Los reintentos ya no se escriben a mano, y solo son seguros en operaciones idempotentes.
+
+| Regla | Error |
+|---|---|
+| `http.Timeout = 5` (es un `TimeSpan`) | CS0029 |
+| `BaseAddress` sin barra final + ruta relativa | se pierde el último segmento (en ejecución) |
 
 ---

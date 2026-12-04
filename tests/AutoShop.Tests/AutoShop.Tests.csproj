@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\AutoShop.Store\AutoShop.Store.csproj" />
     <ProjectReference Include="..\..\src\AutoShop.App\AutoShop.App.csproj" />
     <ProjectReference Include="..\..\src\AutoShop.Data\AutoShop.Data.csproj" />
+    <ProjectReference Include="..\..\src\AutoShop.Externos\AutoShop.Externos.csproj" />
   </ItemGroup>
 
 </Project>
