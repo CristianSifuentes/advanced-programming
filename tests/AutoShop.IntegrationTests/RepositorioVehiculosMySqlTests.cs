@@ -93,7 +93,21 @@ public sealed class RepositorioVehiculosMySqlTests(BaseDeDatosMySql baseDeDatos)
         Cliente? propietario = (await Repositorio.BuscarAsync("1234 BCD"))?.Propietario;
         Assert.Equal("Ana García", propietario?.Nombre);
         Assert.Equal("ana@example.com", propietario?.Email);   // COALESCE en el ON DUPLICATE KEY UPDATE
+        Assert.Equal("es-ES", propietario?.Idioma.Name);
         Assert.Equal(1, await BaseDeDatos.ContarAsync("clientes"));
+    }
+
+    // Avanzado 14 · El idioma del cliente se guarda y se lee (columna clientes.idioma).
+    [Fact]
+    public async Task Propietario_ConservaSuIdioma()
+    {
+        Coche coche = new("Seat", "León", 220m, 4, 150m, "Gasolina", "Delantera")
+        {
+            Propietario = new Cliente("12345678Z", "Ana") { Idioma = System.Globalization.CultureInfo.GetCultureInfo("pt-PT") },
+        };
+        await Repositorio.RegistrarAsync("1234 BCD", coche);
+
+        Assert.Equal("pt-PT", (await Repositorio.BuscarAsync("1234 BCD"))?.Propietario?.Idioma.Name);
     }
 
     // La transacción: el cliente se inserta, el vehículo falla (marca demasiado larga para VARCHAR(60) en modo
