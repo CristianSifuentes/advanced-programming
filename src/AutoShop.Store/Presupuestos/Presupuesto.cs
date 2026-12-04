@@ -63,7 +63,62 @@ public sealed record Presupuesto
 
     public Presupuesto SinLinea(string concepto) =>
         this with { Lineas = Lineas.RemoveAll(l => l.Concepto.Equals(concepto, StringComparison.OrdinalIgnoreCase)) };
+
+    // Avanzado 16 · ImmutableList tampoco compara por contenido (es una clase sin Equals propio): sin esto, dos
+    // presupuestos con las mismas líneas creados por separado eran DISTINTOS. LineaPresupuesto sí es un record
+    // sin colecciones, así que su igualdad generada ya compara por valor.
+    public bool Equals(Presupuesto? other) =>
+        other is not null
+        && Vehiculo == other.Vehiculo
+        && Descuento == other.Descuento
+        && Lineas.SequenceEqual(other.Lineas);
+
+    public override int GetHashCode()
+    {
+        HashCode hash = new();
+        hash.Add(Vehiculo);
+        hash.Add(Descuento);
+        foreach (LineaPresupuesto linea in Lineas)
+        {
+            hash.Add(linea);
+        }
+
+        return hash.ToHashCode();
+    }
+
+    // Avanzado 16 · Comparar no es solo "¿son iguales?": el cliente aceptó un presupuesto y el taller le manda otro;
+    // ¿qué ha cambiado? Las líneas se emparejan por CONCEPTO (sin distinguir mayúsculas), no por posición.
+    public IReadOnlyList<CambioPresupuesto> Diferencias(Presupuesto nuevo)
+    {
+        ArgumentNullException.ThrowIfNull(nuevo);
+        Dictionary<string, decimal> antes = Lineas.ToDictionary(l => l.Concepto, l => l.Importe, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, decimal> despues = nuevo.Lineas.ToDictionary(l => l.Concepto, l => l.Importe, StringComparer.OrdinalIgnoreCase);
+
+        List<CambioPresupuesto> cambios = [];
+        foreach ((string concepto, decimal importe) in antes)
+        {
+            if (!despues.TryGetValue(concepto, out decimal nuevoImporte))
+            {
+                cambios.Add(new CambioPresupuesto(concepto, importe, null));
+            }
+            else if (nuevoImporte != importe)
+            {
+                cambios.Add(new CambioPresupuesto(concepto, importe, nuevoImporte));
+            }
+        }
+
+        cambios.AddRange(despues.Where(d => !antes.ContainsKey(d.Key)).Select(d => new CambioPresupuesto(d.Key, null, d.Value)));
+        if (Descuento != nuevo.Descuento)
+        {
+            cambios.Add(new CambioPresupuesto("Descuento", Descuento, nuevo.Descuento));
+        }
+
+        return cambios;
+    }
 }
+
+// Antes null = la línea es nueva; Despues null = se ha quitado.
+public sealed record CambioPresupuesto(string Concepto, decimal? Antes, decimal? Despues);
 
 // Tarifas por hora del taller: se leen en cada presupuesto y no cambian mientras la aplicación vive.
 // FrozenDictionary (.NET 8): al crearse analiza las claves y elige la estructura más rápida para BUSCAR.

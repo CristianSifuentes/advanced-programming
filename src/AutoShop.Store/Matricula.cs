@@ -18,7 +18,12 @@ namespace AutoShop.Store;
 // Es lo mismo que hace C# con los números: int → long es implícito; long → int, explícito (cast).
 //
 // readonly record struct: valor pequeño e inmutable, con igualdad por valor (lección 23).
-public readonly record struct Matricula : IParsable<Matricula>
+//
+// Avanzado 16 · IComparable<Matricula>: el ORDEN natural de una matrícula. Las españolas se asignan en secuencia:
+// 0000 BBB, 0001 BBB ... 9999 BBB, 0000 BBC... Ordenar el texto "1234 BCD" pone primero el NÚMERO y mezcla
+// matrículas de años distintos; el orden correcto (el de antigüedad) compara primero las LETRAS y después el número.
+// Igualdad (record) y orden deben ser coherentes: CompareTo == 0 exactamente cuando Equals es true.
+public readonly record struct Matricula : IParsable<Matricula>, IComparable<Matricula>, IComparable
 {
     public string Valor { get; }
 
@@ -50,4 +55,32 @@ public readonly record struct Matricula : IParsable<Matricula>
     }
 
     public static Matricula Parse(string s) => Parse(s, provider: null);
+
+    // Formato normalizado: "1234 BCD" (4 cifras, espacio, 3 letras). default(Matricula) va la primera.
+    public int CompareTo(Matricula other)
+    {
+        if (Valor is null || other.Valor is null)
+        {
+            return (Valor is null).CompareTo(other.Valor is null) * -1;
+        }
+
+        int porLetras = string.CompareOrdinal(Valor, 5, other.Valor, 5, 3);
+        return porLetras != 0 ? porLetras : string.CompareOrdinal(Valor, 0, other.Valor, 0, 4);
+    }
+
+    // La versión no genérica (la usan Array.Sort sobre object[], ArrayList...). Comparar con otro tipo es un error.
+    public int CompareTo(object? obj) => obj switch
+    {
+        null => 1,
+        Matricula otra => CompareTo(otra),
+        _ => throw new ArgumentException("Solo se compara con otra Matricula.", nameof(obj)),
+    };
+
+    public static bool operator <(Matricula izquierda, Matricula derecha) => izquierda.CompareTo(derecha) < 0;
+
+    public static bool operator >(Matricula izquierda, Matricula derecha) => izquierda.CompareTo(derecha) > 0;
+
+    public static bool operator <=(Matricula izquierda, Matricula derecha) => izquierda.CompareTo(derecha) <= 0;
+
+    public static bool operator >=(Matricula izquierda, Matricula derecha) => izquierda.CompareTo(derecha) >= 0;
 }
