@@ -47,6 +47,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 8. [Inmutabilidad](#8-inmutabilidad)
 
+9. [Patrón Result](#9-patrón-result)
+
 ---
 
 ## 1. Delegados
@@ -248,5 +250,26 @@ Matices respecto al artículo: `readonly`, `init` y `record` dan inmutabilidad *
 | Crear sin una propiedad `required` | CS9035 |
 | Asignar un campo `readonly` fuera del constructor | CS0191 |
 | Asignar una propiedad calculada | CS0200 |
+
+---
+
+## 9. Patrón Result
+
+`Resultado<T>` (curso intermedio) ya representaba "un valor o errores". Ahora se puede **encadenar** como una vía de dos raíles: cada paso se ejecuta solo si el anterior fue bien, y al primer fallo el resultado cambia al raíl de error sin más `if`. La inspección gana una versión que no lanza excepciones para los fallos esperables del negocio.
+
+Demostración en [Avanzado09PatronResult.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado09PatronResult.cs) · pruebas en [PatronResultTests.cs](tests/AutoShop.Tests/Avanzado/PatronResultTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [Railway.cs](src/AutoShop.Store/Genericos/Railway.cs) | `Map`, `Bind`, `Ensure`, `Tap`, `Match`, `AResultado` y `BindAsync` / `MapAsync` / `EnsureAsync` |
+| `ServicioInspeccion.IntentarInspeccionarAsync` | Leer matrícula → buscar → comprobar que el motor está apagado → registrar; cada caso de error sale por el raíl de error |
+| `Resultado<T>` | El contador estático usa `Interlocked`: desde la lección 7 se crean resultados en paralelo |
+
+Matices respecto al artículo: no sustituye a todas las excepciones (Result para lo que quien llama puede resolver; excepciones para bugs e infraestructura); las variantes asíncronas son las que lo hacen práctico; y `Map` frente a `Bind` es la diferencia entre "transformar" y "encadenar algo que puede fallar" (usar `Map` con un paso que devuelve `Resultado` da `Resultado<Resultado<T>>`).
+
+| Regla | Error |
+|---|---|
+| `Map` con una función que devuelve otro `Resultado` | CS0029 |
+| Leer `.Value` (no existe: se usa `Match` o `Exito` + `Valor`) | CS1061 |
 
 ---
