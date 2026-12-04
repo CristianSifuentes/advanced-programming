@@ -1,3 +1,5 @@
+using AutoShop.Store.Inspeccion;
+
 namespace AutoShop.Store;
 
 // Interfaz genérica COVARIANTE ('out'): T solo sale (se devuelve), nunca entra como parámetro.
@@ -74,6 +76,15 @@ public class Garaje<TVehiculo> : IGarajeLectura<TVehiculo>
             lista.Add(seleccion(vehiculo));
         }
         return lista;
+    }
+
+    // Avanzado 04 · Pide una IRevision<TVehiculo>. Gracias a la contravarianza de IRevision<in T>, un Garaje<Moto>
+    // acepta tanto una RevisionMoto (IRevision<Moto>) como una RevisionGeneral (IRevision<VehiculoMotorizado>).
+    // Sin 'in' habría que escribir una RevisionGeneral para cada tipo de vehículo o recurrir a casts.
+    public IReadOnlyList<(TVehiculo Vehiculo, IReadOnlyList<string> Defectos)> RevisarTodos(IRevision<TVehiculo> revision)
+    {
+        ArgumentNullException.ThrowIfNull(revision);
+        return [.. _plazas.Select(v => (v, revision.Revisar(v)))];
     }
 
     // Si no encuentra nada, List<T>.Find devuelve default(T): null para una clase, 0 para un int...
