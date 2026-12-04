@@ -55,9 +55,11 @@ public sealed class FiltroOfertas
     public Expression<Func<Oferta, bool>> ComoExpresion()
     {
         ParameterExpression oferta = Expression.Parameter(typeof(Oferta), "o");
-        Expression cuerpo = _condiciones
-            .Select(c => new SustituirParametro(c.Parameters[0], oferta).Visit(c.Body))
-            .Aggregate((Expression)Expression.Constant(true), Expression.AndAlso);
+        Expression cuerpo = _condiciones.Count == 0
+            ? Expression.Constant(true)   // sin condiciones, todo pasa
+            : _condiciones
+                .Select(c => new SustituirParametro(c.Parameters[0], oferta).Visit(c.Body))
+                .Aggregate(Expression.AndAlso);
 
         return Expression.Lambda<Func<Oferta, bool>>(cuerpo, oferta);
     }
