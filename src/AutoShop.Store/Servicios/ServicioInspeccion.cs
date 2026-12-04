@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using AutoShop.Store.Eventos;
 using AutoShop.Store.Inspeccion;
+using AutoShop.Store.Textos;
 
 namespace AutoShop.Store;
 
@@ -232,10 +234,14 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         // Solo se avisa si hay algo que reparar.
         if (!aprobado)
         {
+            // Avanzado 14 · Antes: $"...Plazo para repararlo: {limite:dd/MM/yyyy}." En una interpolación, el formato usa
+            // la cultura del HILO, y en dd/MM/yyyy la '/' es "el separador de fecha de la cultura": en una máquina
+            // alemana salía "03.01.2027". Ahora el texto y el formato salen del idioma del propietario.
+            CultureInfo idioma = vehiculo.Propietario?.Idioma ?? TextosTaller.IdiomaPorDefecto;
             await _notificador.EnviarAsync(
                 emailDueno,
-                $"{vehiculo.Marca} {vehiculo.Modelo} ({matricula}) no ha superado la inspección: " +
-                $"{string.Join(", ", defectos)}. Plazo para repararlo: {limite:dd/MM/yyyy}.",
+                TextosTaller.Formatear(nameof(Mensajes.InspeccionDesfavorable), idioma,
+                    vehiculo.Marca, vehiculo.Modelo, matricula.ToString(), string.Join(", ", defectos), limite),
                 cancelacion);
 
             // También con asignación compuesta (+=, -=, ??=...). Con ++ no: CS1059 (laboratorio 32).

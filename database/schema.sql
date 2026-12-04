@@ -4,7 +4,8 @@
 CREATE TABLE IF NOT EXISTS clientes (
     nif      VARCHAR(16)  NOT NULL PRIMARY KEY,
     nombre   VARCHAR(100) NOT NULL,
-    email    VARCHAR(254) NULL
+    email    VARCHAR(254) NULL,
+    idioma   VARCHAR(16)  NOT NULL DEFAULT 'es-ES'   -- Avanzado 14: nombre de cultura (es-ES, en-GB, pt-PT...)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 -- Una tabla para toda la jerarquía VehiculoMotorizado (single table inheritance): 'tipo' dice qué clase es

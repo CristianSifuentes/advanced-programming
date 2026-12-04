@@ -60,6 +60,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 13. [HttpClient](#13-httpclient)
 
+14. [Localización e idiomas](#14-localización-e-idiomas)
+
 ---
 
 ## 1. Delegados
@@ -379,5 +381,31 @@ Matices respecto al artículo: `new HttpClient()` por petición agota los puerto
 |---|---|
 | `http.Timeout = 5` (es un `TimeSpan`) | CS0029 |
 | `BaseAddress` sin barra final + ruta relativa | se pierde el último segmento (en ejecución) |
+
+---
+
+## 14. Localización e idiomas
+
+Los avisos del taller llegan ahora a cada cliente **en su idioma**: palabras, fechas y números. Los textos están en recursos `.resx` (español como idioma neutro, satélites en inglés y portugués) y se formatean con el idioma del destinatario (`Cliente.Idioma`, guardado en MySQL), no con el de la máquina que los genera. Para eso el proyecto deja el modo invariante: `InvariantGlobalization` pasa a `false`.
+
+Demostración en [Avanzado14Localizacion.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado14Localizacion.cs) · pruebas en [LocalizacionTests.cs](tests/AutoShop.Tests/Avanzado/LocalizacionTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [Textos/](src/AutoShop.Store/Textos/) | `Mensajes.resx`, `.en.resx`, `.pt.resx`; la clase `Mensajes` la genera MSBuild al compilar (sin `.Designer.cs` en el repositorio) |
+| [TextosTaller.cs](src/AutoShop.Store/Textos/TextosTaller.cs) | `GetString(clave, cultura)` por destinatario (no la cultura estática de la clase generada), cadena de *fallback* pt-BR → pt → neutro, y `Euros()`: la moneda es del importe, no del lector |
+| `ServicioInspeccion`, `ServicioCampanas`, `Presupuesto.Resumen` | Avisos y totales en el idioma del cliente |
+| `Cliente.Idioma` + columna `clientes.idioma` | Se guarda el nombre de la cultura (`pt-PT`) y vuelve como `CultureInfo.GetCultureInfo` |
+| `Pieza.Describir(IFormatProvider?)` | Quien muestra el texto decide la cultura |
+
+Un hallazgo: al activar las culturas, **cuatro tests fallaban** ejecutados con `LC_ALL=de_DE.UTF-8` o `tr_TR.UTF-8` (la `/` de `dd/MM/yyyy` es "el separador de fecha de la cultura" y los decimales salían con coma). Ahora la suite pasa igual con cualquier cultura de máquina, y hay tests que comprueban que cada traducción usa los mismos marcadores `{n}` que el original.
+
+Matices respecto al artículo: el artículo localiza según `Accept-Language` (la cultura de la petición); un aviso por correo va en el idioma de quien lo recibe. Datos entre máquinas (CSV, JSON) se parsean con `InvariantCulture`: `decimal.Parse("150.5")` en es-ES da 1505. Y si ya tenías la base de datos de la lección 6 creada: `docker compose down -v` para recrearla con la columna nueva.
+
+| Regla | Error |
+|---|---|
+| Usar la clase generada `Mensajes` fuera de AutoShop.Store (es `internal`) | CS0122 |
+| Reasignar `CultureInfo.InvariantCulture` | CS0200 |
+| Pedir `es-ES` con `InvariantGlobalization=true` | `CultureNotFoundException` (en ejecución) |
 
 ---

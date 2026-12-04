@@ -1,4 +1,6 @@
+using System.Globalization;
 using AutoShop.Store;
+using AutoShop.Store.Textos;
 
 namespace AutoShop.Data;
 
@@ -21,7 +23,8 @@ internal sealed record FilaVehiculo(
     decimal? CargaActual,
     string? PropietarioNif,
     string? PropietarioNombre,
-    string? PropietarioEmail);
+    string? PropietarioEmail,
+    string? PropietarioIdioma);
 
 internal static class MapeadorVehiculos
 {
@@ -40,7 +43,12 @@ internal static class MapeadorVehiculos
 
         if (fila.PropietarioNif is not null && fila.PropietarioNombre is not null)
         {
-            vehiculo.Propietario = new Cliente(fila.PropietarioNif, fila.PropietarioNombre, fila.PropietarioEmail);
+            vehiculo.Propietario = new Cliente(fila.PropietarioNif, fila.PropietarioNombre, fila.PropietarioEmail)
+            {
+                // Avanzado 14 · Se guarda el NOMBRE de la cultura ("pt-PT"), nunca un número ni el texto traducido.
+                // GetCultureInfo devuelve una instancia compartida y de solo lectura (más barata que new CultureInfo).
+                Idioma = fila.PropietarioIdioma is { } idioma ? CultureInfo.GetCultureInfo(idioma) : TextosTaller.IdiomaPorDefecto,
+            };
         }
 
         return vehiculo;
@@ -71,7 +79,8 @@ internal static class MapeadorVehiculos
             (vehiculo as Camion)?.CargaActual,
             vehiculo.Propietario?.Nif,
             vehiculo.Propietario?.Nombre,
-            vehiculo.Propietario?.Email);
+            vehiculo.Propietario?.Email,
+            vehiculo.Propietario?.Idioma.Name);
     }
 
     private static Camion CrearCamion(FilaVehiculo fila)

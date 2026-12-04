@@ -35,7 +35,7 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
     private const string SelectVehiculo = """
         SELECT v.matricula, v.tipo, v.marca, v.modelo, v.velocidad_maxima, v.numero_ruedas, v.potencia_motor,
                v.tipo_combustible, v.traccion, v.cilindrada, v.capacidad_carga, v.numero_ejes, v.carga_actual,
-               c.nif, c.nombre, c.email
+               c.nif, c.nombre, c.email, c.idioma
         FROM vehiculos v
         LEFT JOIN clientes c ON c.nif = v.propietario_nif
         WHERE v.matricula = @matricula
@@ -80,12 +80,13 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
         if (fila.PropietarioNif is not null)
         {
             await using MySqlCommand cliente = new("""
-                INSERT INTO clientes (nif, nombre, email) VALUES (@nif, @nombre, @email)
-                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), email = COALESCE(VALUES(email), email)
+                INSERT INTO clientes (nif, nombre, email, idioma) VALUES (@nif, @nombre, @email, @idioma)
+                ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), email = COALESCE(VALUES(email), email), idioma = VALUES(idioma)
                 """, conexion, transaccion);
             cliente.Parameters.AddWithValue("@nif", fila.PropietarioNif);
             cliente.Parameters.AddWithValue("@nombre", fila.PropietarioNombre);
             cliente.Parameters.AddWithValue("@email", fila.PropietarioEmail);
+            cliente.Parameters.AddWithValue("@idioma", fila.PropietarioIdioma);
             await cliente.ExecuteNonQueryAsync(cancelacion);
         }
 
@@ -192,7 +193,8 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
         lector.IsDBNull(12) ? null : LeerDecimal(lector, 12),
         lector.IsDBNull(13) ? null : lector.GetString(13),
         lector.IsDBNull(14) ? null : lector.GetString(14),
-        lector.IsDBNull(15) ? null : lector.GetString(15));
+        lector.IsDBNull(15) ? null : lector.GetString(15),
+        lector.IsDBNull(16) ? null : lector.GetString(16));
 
     // Avanzado 10 · Fallo que encontraron los tests de integración (y ningún unitario podía ver):
     // un decimal de .NET guarda su ESCALA. Una columna DECIMAL(6, 1) devuelve 250 como 250.0m: es igual (==),
