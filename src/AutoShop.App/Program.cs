@@ -3,6 +3,15 @@ using AutoShop.Store;
 using AutoShop.Store.Extensions;   // sin este using, los métodos de extensión no aparecen (CS1061)
 using System.Reflection;                // ParameterInfo, NullabilityInfoContext (paso 4 de nullables)
 using System.Runtime.CompilerServices;  // Unsafe.SizeOf (paso 4 de nullables)
+using AutoShop.App.Lecciones.Avanzado;  // curso de programación avanzada
+
+// Curso avanzado: por defecto se ejecutan sus lecciones (o las que se pidan por número).
+// Con el argumento "intermedio" se ejecuta todo lo de abajo: las demostraciones del curso intermedio.
+if (args is not ["intermedio", ..])
+{
+    await CursoAvanzado.EjecutarAsync(args);
+    return;
+}
 
 // Crear vehículos
 Moto moto = new(
