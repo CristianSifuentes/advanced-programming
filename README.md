@@ -33,6 +33,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 2. [Eventos](#2-eventos)
 
+3. [Expresiones lambda](#3-expresiones-lambda)
+
 ---
 
 ## 1. Delegados
@@ -81,5 +83,29 @@ Matices respecto al artículo: se usa `EventHandler<TArgs>` en lugar de un deleg
 | Asignar (`=`) o invocar un evento desde fuera | CS0079 |
 | Invocar un evento con `add`/`remove` propios, incluso dentro de la clase | CS0079 |
 | Lambda con un solo parámetro para un `EventHandler<T>` | CS1593 |
+
+---
+
+## 3. Expresiones lambda
+
+Una lambda es un método sin nombre escrito donde se usa. No tiene tipo propio: se convierte en un **delegado** (`Func`, `Action`, `ReglaInspeccion`…) o en un **árbol de expresión** (`Expression<Func<…>>`) según el destino. El catálogo gana un buscador, `FiltroOfertas`, que guarda cada condición como árbol, las une con `&&` y compila el resultado una sola vez.
+
+Demostración en [Avanzado03Lambdas.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado03Lambdas.cs) · pruebas en [LambdasTests.cs](tests/AutoShop.Tests/Avanzado/LambdasTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [FiltroOfertas.cs](src/AutoShop.Store/Busqueda/FiltroOfertas.cs) | Lambdas que capturan parámetros (closures), árboles combinados con un `ExpressionVisitor`, `Compile()` en caché |
+| `Catalogo.Buscar(filtro)` | El catálogo filtra con esas condiciones |
+| `ReglasInspeccion` | Lambdas `static`: no pueden capturar, el delegado se reutiliza |
+| Paso 2 de la demostración | Un closure lee la variable al ejecutarse; la trampa del `for` frente al `foreach` |
+
+Matices respecto al artículo: las lambdas no son parte de LINQ (LINQ las usa); capturar una variable la mueve a un objeto oculto y la lambda lee su valor **al ejecutarse**; desde C# 10 tienen tipo natural (`var f = (int x) => x * 2;`) y desde C# 12 parámetros con valor por defecto.
+
+| Regla | Error |
+|---|---|
+| Lambda `static` que captura | CS8820 |
+| `var` con una lambda sin tipos en los parámetros | CS8917 |
+| Lambda de bloque como `Expression<…>` | CS0834 |
+| `break` dentro de una lambda para salir del bucle de fuera | CS1632 |
 
 ---

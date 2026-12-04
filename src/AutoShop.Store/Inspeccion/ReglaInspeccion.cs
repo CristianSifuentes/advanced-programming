@@ -17,15 +17,18 @@ namespace AutoShop.Store.Inspeccion;
 public delegate string? ReglaInspeccion(VehiculoMotorizado vehiculo);
 
 // Reglas del taller: métodos ESTÁTICOS normales. Ninguno sabe que acabará dentro de un delegado.
+// Avanzado 03 · Las lambdas de dentro no capturan nada, así que el compilador guarda UNA instancia del delegado
+// en caché y la reutiliza en cada llamada (sin reservar memoria). 'static' lo GARANTIZA: si alguien añade una
+// captura (por ejemplo, un umbral de desgaste en una variable), deja de compilar (CS8820).
 public static class ReglasInspeccion
 {
     public static string? NeumaticosGastados(VehiculoMotorizado vehiculo) =>
-        vehiculo is Coche coche && coche.Neumaticos.Any(n => n.NecesitaCambio)
+        vehiculo is Coche coche && coche.Neumaticos.Any(static n => n.NecesitaCambio)
             ? "Neumáticos con desgaste igual o superior al 80 %"
             : null;
 
     public static string? PresionBaja(VehiculoMotorizado vehiculo) =>
-        vehiculo is Coche coche && coche.Neumaticos.Any(n => n.PresionBaja)
+        vehiculo is Coche coche && coche.Neumaticos.Any(static n => n.PresionBaja)
             ? "Presión de neumáticos por debajo de la recomendada"
             : null;
 
