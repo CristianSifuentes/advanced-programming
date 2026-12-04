@@ -16,6 +16,7 @@ public static class CursoAvanzado
     // El menú no conoce las clases de las lecciones: solo sabe invocar el delegado que se le dio.
     private static readonly IReadOnlyList<(int Numero, string Titulo, Func<Task> Ejecutar)> Lecciones =
     [
+        (1, "Delegados", Avanzado01Delegados.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
