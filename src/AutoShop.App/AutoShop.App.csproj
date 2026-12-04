@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 
 
@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
+    <ProjectReference Include="..\AutoShop.Data\AutoShop.Data.csproj" />
   </ItemGroup>
 
 </Project>
