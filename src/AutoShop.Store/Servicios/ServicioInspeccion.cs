@@ -144,6 +144,40 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         return await Task.WhenAll(tareas);   // el resultado respeta el ORDEN de entrada, no el de terminación
     }
 
+    // Avanzado 09 · La misma inspección con el PATRÓN RESULT: los fallos esperables (matrícula mal escrita, vehículo
+    // que no está, motor encendido) no lanzan excepciones, viajan por el raíl de error. Cada paso es una línea.
+    // Las excepciones siguen existiendo para lo que no es negocio: argumentos null, la base de datos caída...
+    public Task<Resultado<InformeInspeccion>> IntentarInspeccionarAsync(
+        string matriculaEntrada,
+        Inspector inspector,
+        string emailDueno,
+        CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(inspector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
+
+        return Resultado<string>.Ok(matriculaEntrada ?? string.Empty)
+            .Bind(LeerMatricula)
+            .BindAsync(matricula => BuscarParaInspeccionAsync(matricula, cancelacion))
+            .EnsureAsync(
+                encontrado => !encontrado.Vehiculo.MotorEncendido,
+                encontrado => $"{encontrado.Vehiculo.Marca} {encontrado.Vehiculo.Modelo}: hay que apagar el motor antes de inspeccionar.")
+            .MapAsync(encontrado => RegistrarAsync(
+                encontrado.Matricula, encontrado.Vehiculo, inspector.Revisar(encontrado.Vehiculo), emailDueno, cancelacion));
+    }
+
+    private static Resultado<Matricula> LeerMatricula(string texto) =>
+        Matricula.TryParse(texto, null, out Matricula matricula)
+            ? matricula   // conversión implícita a Resultado<Matricula> (curso intermedio, lección 22)
+            : Resultado<Matricula>.Error($"'{texto}' no es una matrícula válida (formato 1234 BCD).");
+
+    private async Task<Resultado<(Matricula Matricula, VehiculoMotorizado Vehiculo)>> BuscarParaInspeccionAsync(
+        Matricula matricula,
+        CancellationToken cancelacion) =>
+        (await _repositorio.BuscarAsync(matricula, cancelacion))
+            .AResultado($"No hay ningún vehículo con matrícula {matricula}.")
+            .Map(vehiculo => (matricula, vehiculo));
+
     private static Matricula ParsearMatricula(string matriculaEntrada) =>
         Matricula.TryParse(matriculaEntrada, null, out Matricula matricula)
             ? matricula
