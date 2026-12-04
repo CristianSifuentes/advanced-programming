@@ -44,6 +44,26 @@ public class DiarioTaller : IDisposable, IAsyncDisposable
 
     public int Anotaciones { get; private set; }
 
+    // Avanzado 12 · Leer el diario línea a línea con yield: nunca hay más de una línea en memoria.
+    // (Es lo que hace File.ReadLines; se escribe aquí para ver la relación entre yield y Dispose.)
+    // El 'using' de dentro del iterador se convierte en un finally que se ejecuta al TERMINAR el recorrido... o al
+    // LIBERAR el enumerador si quien recorre para antes (break, First, Take): foreach y LINQ llaman a Dispose.
+    // Si alguien llama a GetEnumerator/MoveNext a mano y no libera el enumerador, el fichero queda abierto.
+    public static IEnumerable<string> LeerAnotaciones(string ruta)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ruta);
+        return Leer();
+
+        IEnumerable<string> Leer()
+        {
+            using StreamReader lector = new(ruta);
+            while (lector.ReadLine() is { } linea)
+            {
+                yield return linea;
+            }
+        }
+    }
+
     public bool Liberado => _escritor is null;
 
     public void Anotar(string texto)
