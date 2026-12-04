@@ -31,6 +31,7 @@ public static class CursoAvanzado
         (13, "HttpClient", Avanzado13HttpClient.EjecutarAsync),
         (14, "Localización", Avanzado14Localizacion.EjecutarAsync),
         (15, "SignalR", Avanzado15SignalR.EjecutarAsync),
+        (16, "Comparar objetos", Avanzado16CompararObjetos.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
