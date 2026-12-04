@@ -32,6 +32,11 @@
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
+  <!-- Avanzado 10 · Tests de integración: MySQL real en un contenedor Docker por ejecución de tests. -->
+  <ItemGroup Label="IntegrationTesting">
+    <PackageVersion Include="Testcontainers.MySql" Version="4.17.0" />
+  </ItemGroup>
+
   <!-- Avanzado 05 · Medición de rendimiento. -->
   <ItemGroup Label="Benchmarks">
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
