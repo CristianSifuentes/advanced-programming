@@ -1,3 +1,5 @@
+using AutoShop.Store.Presupuestos;
+
 namespace AutoShop.Store;
 
 public sealed record TareaTaller(string Descripcion, decimal Horas);
@@ -27,6 +29,19 @@ public sealed class OrdenTrabajo(VehiculoMotorizado vehiculo)
     public IReadOnlyList<TareaTaller> Tareas => _tareas.AsReadOnly();
 
     public decimal HorasTotales => _tareas.Sum(t => t.Horas);
+
+    // Avanzado 08 · La orden es MUTABLE a propósito (se edita, se deshace...). Lo que se entrega al cliente es una
+    // FOTO inmutable de ella: después de Presupuestar(), deshacer o añadir tareas no cambia el presupuesto dado.
+    // Ojo con Tareas: es una VISTA (AsReadOnly) de la lista interna. Quien la guarde verá los cambios futuros.
+    public Presupuesto Presupuestar()
+    {
+        decimal precioHora = TarifasTaller.PrecioHora.GetValueOrDefault(Vehiculo.Tipo, 60m);
+        return new Presupuesto
+        {
+            Vehiculo = $"{Vehiculo.Marca} {Vehiculo.Modelo}",
+            Lineas = [.. _tareas.Select(t => new LineaPresupuesto(t.Descripcion, t.Horas * precioHora))],
+        };
+    }
 
     public bool PuedeDeshacer => _deshacer.Count > 0;
 

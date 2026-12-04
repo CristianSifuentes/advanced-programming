@@ -45,6 +45,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 7. [Programación asíncrona](#7-programación-asíncrona)
 
+8. [Inmutabilidad](#8-inmutabilidad)
+
 ---
 
 ## 1. Delegados
@@ -222,5 +224,29 @@ Matices respecto al artículo: asíncrono no es paralelo (una sola tarea no va m
 | `await` en un método sin `async` | CS4032 |
 | `async` con parámetros `out` / `ref` | CS1988 |
 | Llamar a un método asíncrono sin `await` | CS4014 |
+
+---
+
+## 8. Inmutabilidad
+
+Un objeto inmutable no cambia después de crearse; "cambiarlo" es crear otro. Se puede compartir entre hilos sin candados y nadie lo modifica por sorpresa. El taller lo aplica al **presupuesto**: la orden de trabajo sigue siendo editable (se deshace, se rehace), pero lo que recibe el cliente es una foto que ya no cambia.
+
+Demostración en [Avanzado08Inmutabilidad.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado08Inmutabilidad.cs) · pruebas en [InmutabilidadTests.cs](tests/AutoShop.Tests/Avanzado/InmutabilidadTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [Presupuesto.cs](src/AutoShop.Store/Presupuestos/Presupuesto.cs) | `record` con `init` y `required`, `ImmutableList<T>`, métodos que devuelven otro presupuesto (`ConLinea`, `ConDescuento`) y validación en el `init` que también se aplica en cada `with` |
+| `TarifasTaller.PrecioHora` | `FrozenDictionary`: datos fijos optimizados para leer |
+| `OrdenTrabajo.Presupuestar()` | Una foto inmutable de un objeto mutable |
+| `InformeInspeccion` | Copia defensiva de los defectos: antes, cambiar la lista original cambiaba el informe ya emitido |
+
+Matices respecto al artículo: `readonly`, `init` y `record` dan inmutabilidad **superficial** (una `List` dentro de un record sigue cambiando); y `IReadOnlyList`/`AsReadOnly` es una vista que impide escribir a quien la recibe, no al dueño (paso 1: `OrdenTrabajo.Tareas` cambia cuando la orden cambia).
+
+| Regla | Error |
+|---|---|
+| Asignar una propiedad `init` después de crear el objeto | CS8852 |
+| Crear sin una propiedad `required` | CS9035 |
+| Asignar un campo `readonly` fuera del constructor | CS0191 |
+| Asignar una propiedad calculada | CS0200 |
 
 ---
