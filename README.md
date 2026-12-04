@@ -53,6 +53,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 10. [Tests de integración](#10-tests-de-integración)
 
+11. [IDisposable](#11-idisposable)
+
 ---
 
 ## 1. Delegados
@@ -302,5 +304,28 @@ Matices respecto al artículo: en lugar de levantar la base de datos con `docker
 |---|---|
 | Pedir `BaseDeDatosMySql` en el constructor sin `[Collection]` ni `IClassFixture` | xUnit1041 (analizador) |
 | Ejecutar con Docker parado | `DockerUnavailableException` |
+
+---
+
+## 11. IDisposable
+
+El GC libera memoria cuando quiere; todo lo demás hay que devolverlo en el momento. El taller gana dos recursos que lo necesitan: los **elevadores**, que se reservan y se devuelven (Dispose como "devolver lo prestado", también si la reparación lanza), y el **diario del taller**, que escribe en un fichero con búfer y sigue el patrón completo para clases heredables, síncrono y asíncrono.
+
+Demostración en [Avanzado11IDisposable.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado11IDisposable.cs) · pruebas en [IDisposableTests.cs](tests/AutoShop.Tests/Avanzado/IDisposableTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [ElevadoresTaller.cs](src/AutoShop.Store/Recursos/ElevadoresTaller.cs) | Clase sellada dueña de un `SemaphoreSlim`: `Dispose` sencillo, idempotente, `ObjectDisposedException.ThrowIf`; la reserva se devuelve una sola vez aunque se libere desde varios hilos (`Interlocked.Exchange`) |
+| [DiarioTaller.cs](src/AutoShop.Store/Recursos/DiarioTaller.cs) | `Dispose(bool)` + `DisposeAsyncCore()` virtuales, `GC.SuppressFinalize`, propiedad del `Stream` (`dejarAbierto`), y `DiarioJornada`, que escribe el cierre antes de que la base cierre el fichero |
+| `PanelTurnos` (lección 2) y `RepositorioVehiculosMySql` (lección 6) | Dispose para desuscribirse de eventos; `await using` con conexiones y lectores |
+
+Matices respecto al artículo: el finalizador no es parte normal del patrón (solo para recursos no administrados propios, y hoy se envuelven en un `SafeHandle`); la demostración enseña que el GC lo ejecuta cuando decide, no cuando se deja de usar el objeto. Una clase sellada con recursos administrados solo necesita un `Dispose()` sencillo; el `Dispose(bool)` virtual es para las que se heredan.
+
+| Regla | Error |
+|---|---|
+| `using` con un tipo que no es `IDisposable` | CS1674 |
+| `await using` con un tipo que solo es `IDisposable` | CS8417 |
+| Reasignar la variable de un `using` | CS1656 |
+| Sobrescribir `Dispose()` en lugar de `Dispose(bool)` | CS0506 |
 
 ---
