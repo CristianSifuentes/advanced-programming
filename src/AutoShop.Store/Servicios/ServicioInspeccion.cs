@@ -1,0 +1,106 @@
+namespace AutoShop.Store;
+
+// Resultado de una inspección (record: datos inmutables con igualdad por valor, lección 10).
+public sealed record InformeInspeccion(
+    string Matricula,
+    bool Aprobado,
+    DateTimeOffset Fecha,
+    DateTimeOffset? FechaLimiteReparacion,
+    IReadOnlyList<string> Defectos);
+
+public sealed class VehiculoNoEncontradoException : AutoShopException
+{
+    public string Matricula { get; } = string.Empty;
+
+    public VehiculoNoEncontradoException()
+    {
+    }
+
+    public VehiculoNoEncontradoException(string matricula) : base($"No hay ningún vehículo con matrícula {matricula}.")
+    {
+        Matricula = matricula;
+    }
+
+    public VehiculoNoEncontradoException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
+}
+
+// Lección 18 · La clase que se prueba CON MOCKS (el ArticulosServicio del artículo).
+//
+// Tiene LÓGICA propia (qué es aprobar, cuándo avisar, qué plazo dar) y tres DEPENDENCIAS que
+// recibe en el constructor (inyección de dependencias "a mano"):
+//   IRepositorioVehiculos → datos
+//   INotificador          → efectos hacia fuera (emails)
+//   TimeProvider          → la hora
+// Un test unitario prueba la lógica y SIMULA las tres: sin base de datos, sin emails y con una hora fija.
+//
+// Lección 35 · CONSTRUCTOR PRIMARIO: los parámetros van junto al nombre de la clase y el constructor
+// clásico desaparece. Los parámetros se pueden usar en TODA la clase... pero NO son campos readonly:
+// si un método usara 'repositorio' directamente, el compilador lo guardaría en un campo oculto MUTABLE
+// (cualquier método podría hacer repositorio = null). Por eso aquí cada parámetro se usa UNA vez, para
+// inicializar un campo 'private readonly' con la convención de siempre (_nombre). Así se mantienen:
+//   - readonly (nadie lo reasigna),
+//   - la validación de la lección 24 (en el inicializador, con ?? throw: no hay cuerpo de constructor),
+//   - y la duda del artículo sobre nombres desaparece: dentro de los métodos solo se ve _repositorio.
+public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotificador notificador, TimeProvider reloj)
+{
+    public static readonly TimeSpan PlazoReparacion = TimeSpan.FromDays(30);
+
+    // Lección 24: los tipos sin '?' son una PROMESA que comprueba el compilador, no el CLR.
+    // Aun así puede llegar null: código sin Nullable activado, 'null!', reflexión o un contenedor
+    // de dependencias mal configurado. Mejor fallar AQUÍ, con el nombre del parámetro, que con un
+    // NullReferenceException en mitad de una inspección. (Antes: ArgumentNullException.ThrowIfNull
+    // en el cuerpo del constructor; ThrowIfNull no devuelve nada, así que en un inicializador va ?? throw.)
+    private readonly IRepositorioVehiculos _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
+    private readonly INotificador _notificador = notificador ?? throw new ArgumentNullException(nameof(notificador));
+    private readonly TimeProvider _reloj = reloj ?? throw new ArgumentNullException(nameof(reloj));
+
+    public InformeInspeccion Inspeccionar(string matriculaEntrada, IReadOnlyList<string> defectos, string emailDueno)
+    {
+        ArgumentNullException.ThrowIfNull(defectos);
+        ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
+
+        // Lección 20: la matrícula se valida y normaliza con una expresión regular ("1234-bcd" → "1234 BCD").
+        // Lección 22: ahora a través del tipo Matricula (TryParse usa esa misma regex).
+        if (!Matricula.TryParse(matriculaEntrada, null, out Matricula matricula))
+        {
+            throw new ArgumentException($"'{matriculaEntrada}' no es una matrícula válida (formato 1234 BCD).", nameof(matriculaEntrada));
+        }
+        // A partir de aquí, 'matricula' se pasa a métodos que piden string (Buscar, GuardarInspeccion...)
+        // sin escribir nada: la conversión implícita Matricula → string lo hace sola.
+
+        // Lección 24: '??' + 'throw' (expresión throw, C# 7): o hay vehículo, o se lanza. Después de esta
+        // línea el compilador SABE que 'vehiculo' no es null (es VehiculoMotorizado, sin '?').
+        VehiculoMotorizado vehiculo = _repositorio.Buscar(matricula)
+            ?? throw new VehiculoNoEncontradoException(matricula);
+
+        vehiculo.Inspeccionar();
+
+        // Lección 32 · Asignación condicional nula (C# 14): 'a?.B = valor' asigna SOLO si 'a' no es null.
+        // Un vehículo puede no tener propietario registrado (Propietario es Cliente?). Si lo tiene y aún no
+        // conocíamos su email, se guarda el que nos han dado. Antes de C# 14:
+        //   if (vehiculo.Propietario is not null) { vehiculo.Propietario.Email ??= emailDueno; }
+        vehiculo.Propietario?.Email ??= emailDueno;
+
+        DateTimeOffset ahora = _reloj.GetUtcNow();
+        bool aprobado = defectos.Count == 0;
+        DateTimeOffset? limite = aprobado ? null : ahora + PlazoReparacion;
+
+        _repositorio.GuardarInspeccion(matricula, aprobado, ahora);
+
+        // Solo se avisa si hay algo que reparar.
+        if (!aprobado)
+        {
+            _notificador.Enviar(
+                emailDueno,
+                $"{vehiculo.Marca} {vehiculo.Modelo} ({matricula}) no ha superado la inspección: " +
+                $"{string.Join(", ", defectos)}. Plazo para repararlo: {limite:dd/MM/yyyy}.");
+
+            // También con asignación compuesta (+=, -=, ??=...). Con ++ no: CS1059 (laboratorio 32).
+            vehiculo.Propietario?.AvisosRecibidos += 1;
+        }
+
+        return new InformeInspeccion(matricula, aprobado, ahora, limite, defectos);
+    }
+}

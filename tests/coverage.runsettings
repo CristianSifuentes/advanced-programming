@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lección 17 · Cobertura de código con coverlet (ya incluido en AutoShop.Tests: coverlet.collector).
+     Uso: ver la sección de tests del README (opción settings de dotnet test).
+     Ojo: un comentario XML no puede contener dos guiones seguidos, por eso el comando no está aquí.
+     Mide solo AutoShop.Store: la App es una consola de demostraciones y no tiene sentido medirla. -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[AutoShop.Store]*</Include>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
