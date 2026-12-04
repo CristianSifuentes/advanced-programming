@@ -1,0 +1,43 @@
+namespace AutoShop.App.Lecciones.Avanzado;
+
+// ============================================================================
+// Curso de programación avanzada · https://www.netmentor.es/curso/programacion-avanzada
+//
+// Cada lección es una clase AvanzadoNN<Tema> con un método EjecutarAsync() (casi todas las lecciones
+// del curso avanzado tienen algo asíncrono, así que el contrato común es Task, no void).
+//
+//   dotnet run --project src/AutoShop.App              → todas las lecciones avanzadas, en orden
+//   dotnet run --project src/AutoShop.App -- 7 9       → solo las lecciones 7 y 9
+//   dotnet run --project src/AutoShop.App -- intermedio → las demostraciones del curso intermedio
+// ============================================================================
+public static class CursoAvanzado
+{
+    // Lección 1 · Un registro de delegados: cada lección es un Func<Task> guardado en una lista.
+    // El menú no conoce las clases de las lecciones: solo sabe invocar el delegado que se le dio.
+    private static readonly IReadOnlyList<(int Numero, string Titulo, Func<Task> Ejecutar)> Lecciones =
+    [
+    ];
+
+    public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
+    {
+        ArgumentNullException.ThrowIfNull(argumentos);
+
+        HashSet<int> elegidas = [.. argumentos.Select(a => int.TryParse(a, out int n) ? n : -1)];
+        if (elegidas.Contains(-1))
+        {
+            Console.WriteLine("Uso: dotnet run --project src/AutoShop.App [-- <número de lección>...] | [-- intermedio]");
+            return;
+        }
+
+        foreach ((int numero, string titulo, Func<Task> ejecutar) in Lecciones)
+        {
+            if (elegidas.Count > 0 && !elegidas.Contains(numero))
+            {
+                continue;
+            }
+
+            Console.WriteLine($"\n=== Avanzado {numero:D2} · {titulo} ===");
+            await ejecutar();
+        }
+    }
+}

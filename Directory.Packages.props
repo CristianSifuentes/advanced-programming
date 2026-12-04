@@ -1,0 +1,29 @@
+<Project>
+  <!--
+    Lección 36 · Central Package Management (CPM).
+    Las VERSIONES de los paquetes NuGet se declaran una sola vez, aquí, para toda la solución.
+    Cada .csproj solo dice QUÉ paquete usa: <PackageReference Include="Moq" /> (sin Version).
+
+    NuGet busca este fichero subiendo carpetas desde cada proyecto y usa el primero que encuentra
+    (igual que MSBuild con Directory.Build.props).
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+
+    <!--
+      Fijado transitivo: si una dependencia INDIRECTA (la dependencia de una dependencia) aparece aquí
+      con PackageVersion, se usa ESTA versión en lugar de la que pida el paquete intermedio.
+      Sirve para subir una dependencia transitiva con un fallo de seguridad sin esperar al paquete que la trae.
+    -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <!-- Pruebas (lecciones 17, 18 y 30). Agrupar con ItemGroup + Label es solo para leerlo mejor. -->
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="Moq" Version="4.21.0" />
+    <PackageVersion Include="coverlet.collector" Version="6.0.4" />
+  </ItemGroup>
+</Project>

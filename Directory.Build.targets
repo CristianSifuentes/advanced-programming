@@ -1,0 +1,43 @@
+<Project>
+  <!--
+    Lección 36 · Directory.Build.targets: como Directory.Build.props, se importa solo en todos los proyectos
+    de las subcarpetas, pero AL FINAL (después del .csproj). El orden es:
+
+      Directory.Build.props  →  Sdk.props  →  el .csproj  →  Sdk.targets  →  Directory.Build.targets
+
+    Por eso las PROPIEDADES comunes van en .props (el .csproj aún puede cambiarlas) y lo que necesita
+    ver el resultado final (las propiedades ya decididas, los PackageReference de cada proyecto, los
+    PackageVersion de Directory.Packages.props) va en .targets.
+  -->
+
+  <!--
+    Metadatos de compilación DENTRO del ensamblado: [assembly: AssemblyMetadata("clave", "valor")].
+    La lección 36 los lee en ejecución con reflexión, para ver que esta configuración llega al binario.
+  -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Compilacion.Configuracion" Value="$(Configuration)" />
+    <AssemblyMetadata Include="Compilacion.TreatWarningsAsErrors" Value="$(TreatWarningsAsErrors)" />
+    <AssemblyMetadata Include="Compilacion.Nullable" Value="$(Nullable)" />
+    <AssemblyMetadata Include="Compilacion.LangVersion" Value="$(LangVersion)" />
+    <AssemblyMetadata Include="Compilacion.PaquetesCentrales" Value="@(PackageVersion->'%(Identity) %(Version)', '; ')" />
+  </ItemGroup>
+
+  <!--
+    Un Target: un paso de compilación con nombre. Este no se ejecuta solo; se pide así:
+      dotnet msbuild tests/AutoShop.Tests -t:ListarPaquetes
+    Muestra cada paquete que usa el proyecto con la versión que le llega de Directory.Packages.props.
+  -->
+  <!--
+    Con CPM, un PackageReference NO tiene Version: NuGet la busca POR NOMBRE en los PackageVersion al
+    restaurar. Aquí se hace ese mismo cruce por nombre con Exclude (los PackageVersion que el proyecto
+    no usa se quitan) para enseñar la versión que le corresponde a cada uno.
+  -->
+  <Target Name="ListarPaquetes">
+    <ItemGroup>
+      <_PaquetesNoUsados Include="@(PackageVersion)" Exclude="@(PackageReference)" />
+      <_PaquetesUsados Include="@(PackageVersion)" Exclude="@(_PaquetesNoUsados)" />
+    </ItemGroup>
+    <Message Importance="high" Text="$(MSBuildProjectName): sin paquetes NuGet" Condition="'@(PackageReference)' == ''" />
+    <Message Importance="high" Text="$(MSBuildProjectName): %(_PaquetesUsados.Identity) %(_PaquetesUsados.Version)" Condition="'@(_PaquetesUsados)' != ''" />
+  </Target>
+</Project>
