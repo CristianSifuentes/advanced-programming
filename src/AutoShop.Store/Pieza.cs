@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AutoShop.Store;
 
 // Clase abstracta que implementa una interfaz:
@@ -13,7 +15,11 @@ public abstract class Pieza : IPieza
     public abstract string Nombre { get; }
 
     // Método concreto (implementación por defecto): todas las figuras lo heredan.
-    public string Describir() => $"{Nombre} -> Área: {Area()}, Perímetro: {Perimetro()}";
+    // Avanzado 14 · Antes no recibía formato: los decimales salían con la coma o el punto de la máquina ("10,0" en
+    // España, "10.0" en EE. UU.) y un test que esperaba "10.0" fallaba según dónde se ejecutara. Ahora quien
+    // muestra el texto dice en qué cultura; sin indicarla, la del hilo actual (como el resto de .NET).
+    public string Describir(IFormatProvider? formato = null) =>
+        string.Create(formato ?? CultureInfo.CurrentCulture, $"{Nombre} -> Área: {Area()}, Perímetro: {Perimetro()}");
 
     // protected static: una utilidad común solo para las derivadas.
     // Un miembro estático dentro de una clase NO estática (incluso abstracta): convive con los de instancia.

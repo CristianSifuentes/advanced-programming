@@ -1,3 +1,4 @@
+using System.Globalization;
 using AutoShop.Store;
 using AutoShop.Store.Extensions;
 
@@ -62,7 +63,8 @@ public class PiezaTests
     {
         Rectangulo rectangulo = new(4m, 2.5m);
 
-        Assert.Equal("Rectángulo -> Área: 10.0, Perímetro: 13.0", rectangulo.Describir());
+        Assert.Equal("Rectángulo -> Área: 10.0, Perímetro: 13.0", rectangulo.Describir(CultureInfo.InvariantCulture));
+        Assert.Equal("Rectángulo -> Área: 10,0, Perímetro: 13,0", rectangulo.Describir(CultureInfo.GetCultureInfo("es-ES")));
     }
 
     [Fact]
