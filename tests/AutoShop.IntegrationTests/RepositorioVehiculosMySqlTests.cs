@@ -148,4 +148,32 @@ public sealed class RepositorioVehiculosMySqlTests(BaseDeDatosMySql baseDeDatos)
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Repositorio.BuscarAsync("1234 BCD", cancelado.Token));
     }
+
+    // Avanzado 12 · La secuencia asíncrona de MySQL: en orden y liberando la conexión al cortar el recorrido.
+    [Fact]
+    public async Task MatriculasAsync_DevuelveTodasEnOrdenYAlCortarLiberaLaConexion()
+    {
+        foreach (string matricula in new[] { "3333 BCD", "1111 BCD", "2222 BCD" })
+        {
+            await Repositorio.RegistrarAsync(matricula, new Coche("Seat", "León", 220m, 4, 150m, "Gasolina", "Delantera"));
+        }
+
+        List<string> todas = [];
+        await foreach (string matricula in Repositorio.MatriculasAsync())
+        {
+            todas.Add(matricula);
+        }
+
+        Assert.Equal(["1111 BCD", "2222 BCD", "3333 BCD"], todas);
+
+        // Cortar con break muchas más veces que el tamaño del pool (100): si el lector no se liberara al cortar,
+        // las conexiones se agotarían y esto acabaría con un timeout.
+        for (int i = 0; i < 150; i++)
+        {
+            await foreach (string _ in Repositorio.MatriculasAsync())
+            {
+                break;
+            }
+        }
+    }
 }

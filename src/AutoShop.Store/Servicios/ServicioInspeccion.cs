@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AutoShop.Store.Eventos;
 using AutoShop.Store.Inspeccion;
 
@@ -164,6 +165,30 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
                 encontrado => $"{encontrado.Vehiculo.Marca} {encontrado.Vehiculo.Modelo}: hay que apagar el motor antes de inspeccionar.")
             .MapAsync(encontrado => RegistrarAsync(
                 encontrado.Matricula, encontrado.Vehiculo, inspector.Revisar(encontrado.Vehiculo), emailDueno, cancelacion));
+    }
+
+    // Avanzado 12 · Inspeccionar una FLOTA que llega como secuencia asíncrona (las matrículas de MySQL, por ejemplo)
+    // y devolver cada resultado en cuanto está, también como secuencia asíncrona. Ni la entrada ni la salida se
+    // cargan enteras en memoria, y quien consume puede parar cuando quiera (break): entonces ya no se inspeccionan
+    // las demás. Con Resultado, un vehículo que falla no corta la secuencia.
+    // La validación de argumentos va fuera del iterador (función local): salta al llamar, no al recorrer.
+    public IAsyncEnumerable<Resultado<InformeInspeccion>> InspeccionarFlotaAsync(
+        IAsyncEnumerable<string> matriculas,
+        Inspector inspector,
+        string emailDueno)
+    {
+        ArgumentNullException.ThrowIfNull(matriculas);
+        ArgumentNullException.ThrowIfNull(inspector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
+        return Recorrer();
+
+        async IAsyncEnumerable<Resultado<InformeInspeccion>> Recorrer([EnumeratorCancellation] CancellationToken cancelacion = default)
+        {
+            await foreach (string matricula in matriculas.WithCancellation(cancelacion))
+            {
+                yield return await IntentarInspeccionarAsync(matricula, inspector, emailDueno, cancelacion);
+            }
+        }
     }
 
     private static Resultado<Matricula> LeerMatricula(string texto) =>

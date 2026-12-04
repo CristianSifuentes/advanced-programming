@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace AutoShop.Store;
 
 // Implementación REAL (sencilla) del repositorio, para la aplicación de consola.
@@ -48,5 +50,19 @@ public sealed class RepositorioVehiculosEnMemoria : IRepositorioVehiculos
 
         GuardarInspeccion(matricula, aprobado, fecha);
         return Task.CompletedTask;
+    }
+
+    // Avanzado 12 · Las matrículas como secuencia ASÍNCRONA, con la misma forma que la de MySQL. Se recorre una COPIA
+    // de las claves: si alguien registra un vehículo mientras se recorre, el diccionario no lanza "colección
+    // modificada". No hay ningún await (en memoria no hay nada que esperar), pero la forma es la misma que la de
+    // MySQL. [EnumeratorCancellation] hace que el token de WithCancellation(...) llegue aquí.
+    public async IAsyncEnumerable<string> MatriculasAsync([EnumeratorCancellation] CancellationToken cancelacion = default)
+    {
+        Matricula[] copia = [.. _vehiculos.Keys.OrderBy(m => m.Valor, StringComparer.Ordinal)];
+        foreach (Matricula matricula in copia)
+        {
+            cancelacion.ThrowIfCancellationRequested();
+            yield return matricula;
+        }
     }
 }

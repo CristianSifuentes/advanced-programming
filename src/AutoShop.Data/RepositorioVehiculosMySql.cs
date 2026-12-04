@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AutoShop.Store;
 using MySqlConnector;
 
@@ -122,6 +123,22 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
         }
 
         return historial;
+    }
+
+    // Avanzado 12 · yield + async = IAsyncEnumerable: cada matrícula se entrega en cuanto llega del servidor, sin
+    // esperar a tener la tabla entera en una lista. Quien la recorre con 'await foreach' procesa la primera mientras
+    // las demás aún vienen por la red. Los 'await using' se liberan al terminar o al cortar el recorrido (break).
+    // Ojo: mientras se recorre, la conexión está OCUPADA con este lector; si el que recorre necesita la base de
+    // datos para cada elemento (ServicioInspeccion), abre otra conexión del pool.
+    public async IAsyncEnumerable<string> MatriculasAsync([EnumeratorCancellation] CancellationToken cancelacion = default)
+    {
+        await using MySqlConnection conexion = await AbrirAsync(cancelacion);
+        await using MySqlCommand comando = new("SELECT matricula FROM vehiculos ORDER BY matricula", conexion);
+        await using MySqlDataReader lector = await comando.ExecuteReaderAsync(cancelacion);
+        while (await lector.ReadAsync(cancelacion))
+        {
+            yield return lector.GetString(0);
+        }
     }
 
     private async Task<MySqlConnection> AbrirAsync(CancellationToken cancelacion)
