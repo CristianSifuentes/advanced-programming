@@ -58,3 +58,6 @@ nunit-*.xml
 
 # macOS
 .DS_Store
+
+# BenchmarkDotNet results
+BenchmarkDotNet.Artifacts/

@@ -24,15 +24,14 @@ namespace AutoShop.App.Lecciones.Avanzado;
 // ============================================================================
 public static class Avanzado02Eventos
 {
-    public static Task EjecutarAsync()
+    public static async Task EjecutarAsync()
     {
         Paso1Suscribirse();
         Paso2EventoFrenteACampo();
         Paso3ExcepcionEnUnManejador();
         Paso4Desuscribirse();
         Paso5AccesoresPropios();
-        Paso6EventosDelServicio();
-        return Task.CompletedTask;
+        await Paso6EventosDelServicio();
     }
 
     private static Coche NuevoCoche(string modelo) => new("Seat", modelo, 200m, 4, 110m, "Gasolina", "Delantera");
@@ -126,7 +125,7 @@ public static class Avanzado02Eventos
         Console.WriteLine($"Avisos de cola llena: {avisos} (el mismo manejador se suscribió dos veces)");
     }
 
-    private static void Paso6EventosDelServicio()
+    private static async Task Paso6EventosDelServicio()
     {
         Console.WriteLine("\n--- Paso 6: InspeccionCompletada ---");
         RepositorioVehiculosEnMemoria repositorio = new();
@@ -135,8 +134,8 @@ public static class Avanzado02Eventos
         EstadisticasInspeccion estadisticas = new();
         estadisticas.Escuchar(servicio);
 
-        servicio.Inspeccionar("1234 BCD", [], "dueno@example.com");
-        servicio.Inspeccionar("1234 BCD", ["Luces"], "dueno@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", [], "dueno@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", ["Luces"], "dueno@example.com");
         Console.WriteLine($"Favorables: {estadisticas.Favorables} · Desfavorables: {estadisticas.Desfavorables}");
     }
 
@@ -147,9 +146,7 @@ public static class Avanzado02Eventos
 
     private sealed class NotificadorSilencioso : INotificador
     {
-        public void Enviar(string destinatario, string mensaje)
-        {
-        }
+        public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default) => Task.CompletedTask;
     }
 }
 

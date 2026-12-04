@@ -23,14 +23,13 @@ namespace AutoShop.App.Lecciones.Avanzado;
 // ============================================================================
 public static class Avanzado01Delegados
 {
-    public static Task EjecutarAsync()
+    public static async Task EjecutarAsync()
     {
         Paso1DeclararYUsar();
         Paso2FuncActionPredicate();
         Paso3Multicast();
         Paso4Inmutables();
-        Paso5EnElServicio();
-        return Task.CompletedTask;
+        await Paso5EnElServicio();
     }
 
     private static Coche CocheConRuedaGastada()
@@ -102,7 +101,7 @@ public static class Avanzado01Delegados
     }
 
     // Paso 5: el servicio de inspección ya no recibe los defectos, los obtiene de las reglas.
-    private static void Paso5EnElServicio()
+    private static async Task Paso5EnElServicio()
     {
         Console.WriteLine("\n--- Paso 5: reglas en ServicioInspeccion ---");
         RepositorioVehiculosEnMemoria repositorio = new();
@@ -112,13 +111,17 @@ public static class Avanzado01Delegados
         Inspector inspector = new(ReglasInspeccion.Basicas);
         inspector.Agregar(new LimiteVelocidad(120m).Revisar);
 
-        InformeInspeccion informe = servicio.Inspeccionar("1234-bcd", inspector, "dueno@example.com");
+        InformeInspeccion informe = await servicio.InspeccionarAsync("1234-bcd", inspector, "dueno@example.com");
         Console.WriteLine($"Aprobado: {informe.Aprobado} · Defectos: {string.Join("; ", informe.Defectos)}");
     }
 
     private sealed class NotificadorConsola : INotificador
     {
-        public void Enviar(string destinatario, string mensaje) => Console.WriteLine($"  [aviso a {destinatario}] {mensaje}");
+        public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default)
+        {
+            Console.WriteLine($"  [aviso a {destinatario}] {mensaje}");
+            return Task.CompletedTask;
+        }
     }
 }
 

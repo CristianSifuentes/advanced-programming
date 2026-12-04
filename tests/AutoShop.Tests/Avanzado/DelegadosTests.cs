@@ -89,17 +89,17 @@ public class DelegadosTests
     }
 
     [Fact]
-    public void ServicioInspeccion_ConInspector_UsaLosDefectosDeLasReglas()
+    public async Task ServicioInspeccion_ConInspector_UsaLosDefectosDeLasReglas()
     {
         Mock<IRepositorioVehiculos> repositorio = new();
         Mock<INotificador> notificador = new();
-        repositorio.Setup(r => r.Buscar("1234 BCD")).Returns(CocheConRuedaGastada());
+        repositorio.Setup(r => r.BuscarAsync("1234 BCD", It.IsAny<CancellationToken>())).ReturnsAsync(CocheConRuedaGastada());
         ServicioInspeccion servicio = new(repositorio.Object, notificador.Object, TimeProvider.System);
 
-        InformeInspeccion informe = servicio.Inspeccionar("1234-bcd", new Inspector(ReglasInspeccion.Basicas), "dueno@example.com");
+        InformeInspeccion informe = await servicio.InspeccionarAsync("1234-bcd", new Inspector(ReglasInspeccion.Basicas), "dueno@example.com");
 
         Assert.False(informe.Aprobado);
         Assert.Equal(2, informe.Defectos.Count);
-        notificador.Verify(n => n.Enviar("dueno@example.com", It.IsAny<string>()), Times.Once);
+        notificador.Verify(n => n.EnviarAsync("dueno@example.com", It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }
