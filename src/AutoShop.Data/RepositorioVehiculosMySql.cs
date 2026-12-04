@@ -164,16 +164,23 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
         lector.GetString(1),
         lector.GetString(2),
         lector.GetString(3),
-        lector.GetDecimal(4),
+        LeerDecimal(lector, 4),
         lector.GetInt32(5),
-        lector.GetDecimal(6),
+        LeerDecimal(lector, 6),
         lector.GetString(7),
         lector.IsDBNull(8) ? null : lector.GetString(8),
         lector.IsDBNull(9) ? null : lector.GetInt32(9),
-        lector.IsDBNull(10) ? null : lector.GetDecimal(10),
+        lector.IsDBNull(10) ? null : LeerDecimal(lector, 10),
         lector.IsDBNull(11) ? null : lector.GetInt32(11),
-        lector.IsDBNull(12) ? null : lector.GetDecimal(12),
+        lector.IsDBNull(12) ? null : LeerDecimal(lector, 12),
         lector.IsDBNull(13) ? null : lector.GetString(13),
         lector.IsDBNull(14) ? null : lector.GetString(14),
         lector.IsDBNull(15) ? null : lector.GetString(15));
+
+    // Avanzado 10 · Fallo que encontraron los tests de integración (y ningún unitario podía ver):
+    // un decimal de .NET guarda su ESCALA. Una columna DECIMAL(6, 1) devuelve 250 como 250.0m: es igual (==),
+    // pero se imprime "250.0 km/h" en lugar de "250 km/h". Dividir por 1.000…0m quita los ceros sobrantes sin
+    // cambiar el valor, y el dominio recibe el número tal como lo habría creado el código.
+    private static decimal LeerDecimal(MySqlDataReader lector, int columna) =>
+        lector.GetDecimal(columna) / 1.000000000000000000000000000000000m;
 }
