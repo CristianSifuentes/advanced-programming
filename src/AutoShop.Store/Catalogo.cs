@@ -1,3 +1,5 @@
+using AutoShop.Store.Busqueda;
+
 namespace AutoShop.Store;
 
 public sealed record Oferta(VehiculoMotorizado Vehiculo, decimal Precio)
@@ -76,4 +78,12 @@ public sealed class Catalogo
         _ofertas.Find(o => o.Vehiculo.Marca.Equals(marca, StringComparison.OrdinalIgnoreCase));
 
     public bool HayPorDebajoDe(decimal precio) => _ofertas.Count > 0 && _ofertas[0].Precio < precio;
+
+    // Avanzado 03 · El catálogo acepta un filtro construido con lambdas. Como la lista ya está ordenada
+    // por precio, el resultado también lo está.
+    public IReadOnlyList<Oferta> Buscar(FiltroOfertas filtro)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        return [.. filtro.Aplicar(_ofertas)];
+    }
 }
