@@ -55,6 +55,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 11. [IDisposable](#11-idisposable)
 
+12. [yield](#12-yield)
+
 ---
 
 ## 1. Delegados
@@ -327,5 +329,30 @@ Matices respecto al artículo: el finalizador no es parte normal del patrón (so
 | `await using` con un tipo que solo es `IDisposable` | CS8417 |
 | Reasignar la variable de un `using` | CS1656 |
 | Sobrescribir `Dispose()` en lugar de `Dispose(bool)` | CS0506 |
+
+---
+
+## 12. yield
+
+El curso intermedio ya presentó `yield` (ejecución diferida y validar fuera del iterador). Aquí se lleva al taller y un paso más allá: una **agenda** cuyos huecos libres son una secuencia infinita, un iterador que lee el diario y libera el fichero aunque se corte el recorrido, y **secuencias asíncronas** (`IAsyncEnumerable`) que traen las matrículas de MySQL fila a fila y devuelven cada inspección en cuanto está.
+
+Demostración en [Avanzado12Yield.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado12Yield.cs) · pruebas en [YieldTests.cs](tests/AutoShop.Tests/Avanzado/YieldTests.cs) y en los tests de integración.
+
+| Dónde | Qué muestra |
+|---|---|
+| [AgendaTaller.cs](src/AutoShop.Store/Agenda/AgendaTaller.cs) | `HuecosLibres` infinita (siempre con `Take`/`First`), `HuecosDelDia` con `yield break`, validación en el método y el iterador en una función local |
+| `DiarioTaller.LeerAnotaciones` | Un `using` dentro del iterador: `First()` o `break` liberan el enumerador y cierran el fichero; un `MoveNext` a mano sin `Dispose`, no |
+| `RepositorioVehiculosMySql.MatriculasAsync` | `async` + `yield`: cada fila en cuanto llega, `[EnumeratorCancellation]`, conexiones liberadas al cortar (probado con 150 cortes, más que el pool) |
+| `ServicioInspeccion.InspeccionarFlotaAsync` | Consume una secuencia asíncrona y produce otra de `Resultado<InformeInspeccion>`: un vehículo que falla no corta la secuencia y un `break` deja de inspeccionar |
+
+Matices respecto al artículo: la ventaja no es solo memoria, es poder parar; y cada recorrido vuelve a ejecutar el iterador, así que si lee de fuera, recorrerlo dos veces es hacer el trabajo dos veces.
+
+| Regla | Error |
+|---|---|
+| `yield` dentro de una lambda | CS1621 |
+| `return valor` en un iterador (se usa `yield break`) | CS1622 |
+| `yield` dentro de un `finally` | CS1625 |
+| `await foreach` sobre una `List` | CS8415 |
+| Iterador asíncrono con `CancellationToken` sin `[EnumeratorCancellation]` | CS8425 |
 
 ---
