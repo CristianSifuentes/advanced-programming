@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Avanzado 06 · Acceso a datos con MySQL. Separado del dominio: AutoShop.Store no sabe que existe una base de datos. -->
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoShop.Tests" />
+  </ItemGroup>
+
+</Project>
