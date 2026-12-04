@@ -1,3 +1,5 @@
+using AutoShop.Store.Inspeccion;
+
 namespace AutoShop.Store;
 
 // Resultado de una inspección (record: datos inmutables con igualdad por valor, lección 10).
@@ -63,10 +65,7 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
 
         // Lección 20: la matrícula se valida y normaliza con una expresión regular ("1234-bcd" → "1234 BCD").
         // Lección 22: ahora a través del tipo Matricula (TryParse usa esa misma regex).
-        if (!Matricula.TryParse(matriculaEntrada, null, out Matricula matricula))
-        {
-            throw new ArgumentException($"'{matriculaEntrada}' no es una matrícula válida (formato 1234 BCD).", nameof(matriculaEntrada));
-        }
+        Matricula matricula = ParsearMatricula(matriculaEntrada);
         // A partir de aquí, 'matricula' se pasa a métodos que piden string (Buscar, GuardarInspeccion...)
         // sin escribir nada: la conversión implícita Matricula → string lo hace sola.
 
@@ -75,6 +74,30 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         VehiculoMotorizado vehiculo = _repositorio.Buscar(matricula)
             ?? throw new VehiculoNoEncontradoException(matricula);
 
+        return Registrar(matricula, vehiculo, defectos, emailDueno);
+    }
+
+    // Avanzado 01 · Los defectos ya no llegan escritos: los DESCUBRE el inspector, que es una lista de
+    // delegados (ReglaInspeccion). El servicio no sabe qué reglas hay; solo las ejecuta.
+    public InformeInspeccion Inspeccionar(string matriculaEntrada, Inspector inspector, string emailDueno)
+    {
+        ArgumentNullException.ThrowIfNull(inspector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
+
+        Matricula matricula = ParsearMatricula(matriculaEntrada);
+        VehiculoMotorizado vehiculo = _repositorio.Buscar(matricula)
+            ?? throw new VehiculoNoEncontradoException(matricula);
+
+        return Registrar(matricula, vehiculo, inspector.Revisar(vehiculo), emailDueno);
+    }
+
+    private static Matricula ParsearMatricula(string matriculaEntrada) =>
+        Matricula.TryParse(matriculaEntrada, null, out Matricula matricula)
+            ? matricula
+            : throw new ArgumentException($"'{matriculaEntrada}' no es una matrícula válida (formato 1234 BCD).", nameof(matriculaEntrada));
+
+    private InformeInspeccion Registrar(Matricula matricula, VehiculoMotorizado vehiculo, IReadOnlyList<string> defectos, string emailDueno)
+    {
         vehiculo.Inspeccionar();
 
         // Lección 32 · Asignación condicional nula (C# 14): 'a?.B = valor' asigna SOLO si 'a' no es null.
