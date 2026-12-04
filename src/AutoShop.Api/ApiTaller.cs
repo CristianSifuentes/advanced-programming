@@ -17,10 +17,19 @@ public static class ApiTaller
         builder.Services.AddSingleton<INotificador, NotificadorRegistro>();
         builder.Services.AddSingleton(new ColaTaller(plazasDeEspera: 5));
         builder.Services.AddSingleton(sp => new ServicioInspeccion(
-            sp.GetRequiredService<RepositorioVehiculosEnMemoria>(), sp.GetRequiredService<INotificador>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<RepositorioVehiculosEnMemoria>(), sp.GetRequiredService<INotificador>(), sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<ServicioInspeccion>>()));
         builder.Services.AddSingleton<TallerEnVivo>();
         builder.Services.AddHostedService<PuenteTallerSignalR>();
         builder.Services.AddSignalR();
+
+        // Avanzado 17 · En desarrollo, consola legible; fuera de él, una línea JSON por log con todas sus propiedades
+        // (y los ámbitos), que es lo que leen los recolectores de logs. Los niveles por categoría: appsettings.json.
+        if (!builder.Environment.IsDevelopment())
+        {
+            builder.Logging.ClearProviders();
+            builder.Logging.AddJsonConsole(opciones => opciones.IncludeScopes = true);
+        }
 
         configurar?.Invoke(builder);   // los tests y la demo cambian aquí lo que necesiten
 
