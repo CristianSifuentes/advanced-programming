@@ -28,7 +28,9 @@ public sealed class Resultado<T>
         Exito = exito;
         Valor = valor;
         Errores = errores;
-        _creados++;
+        // Avanzado 09 · Interlocked: desde la lección 7 se crean Resultados en paralelo (InspeccionarVariasAsync) y
+        // '_creados++' (leer, sumar, escribir) podría perder incrementos si dos hilos lo hacen a la vez.
+        Interlocked.Increment(ref _creados);
     }
 
     // Métodos de fábrica estáticos: dentro de la clase genérica, T ya está fijado.
