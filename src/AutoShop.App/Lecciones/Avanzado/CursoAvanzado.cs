@@ -23,6 +23,7 @@ public static class CursoAvanzado
         (5, "Rendimiento", Avanzado05Rendimiento.EjecutarAsync),
         (6, "Base de datos MySQL", Avanzado06MySql.EjecutarAsync),
         (7, "Programación asíncrona", Avanzado07Asincronia.EjecutarAsync),
+        (8, "Inmutabilidad", Avanzado08Inmutabilidad.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
