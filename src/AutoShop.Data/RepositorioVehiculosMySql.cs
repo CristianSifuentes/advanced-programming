@@ -21,7 +21,9 @@ namespace AutoShop.Data;
 //     driver reutiliza conexiones físicas del pool; mantener una abierta no es seguro entre hilos.
 //   - La cadena de conexión no se escribe en el código: llega por el constructor (y desde una variable de entorno).
 //
-// Lección 7 (asíncrono): estas operaciones bloquean el hilo mientras esperan a la red. Se cambiarán.
+// Avanzado 07 · Asíncrono: OpenAsync, ExecuteReaderAsync, ReadAsync, ExecuteNonQueryAsync... Mientras MySQL responde,
+// el hilo vuelve al pool. 'await using' libera la conexión y el lector también de forma asíncrona (DisposeAsync).
+// El CancellationToken llega al driver: cancelar aborta la consulta en el servidor (KILL QUERY), no solo la espera.
 // ============================================================================
 public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IRepositorioVehiculos
 {
@@ -38,58 +40,55 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
         WHERE v.matricula = @matricula
         """;
 
-    public VehiculoMotorizado? Buscar(string matricula)
+    public async Task<VehiculoMotorizado?> BuscarAsync(string matricula, CancellationToken cancelacion = default)
     {
         if (!Matricula.TryParse(matricula, null, out Matricula clave))
         {
             return null;   // una matrícula inválida no puede estar: ni se pregunta a la base de datos
         }
 
-        using MySqlConnection conexion = new(_cadenaConexion);
-        conexion.Open();
-        using MySqlCommand comando = new(SelectVehiculo, conexion);
+        await using MySqlConnection conexion = await AbrirAsync(cancelacion);
+        await using MySqlCommand comando = new(SelectVehiculo, conexion);
         comando.Parameters.AddWithValue("@matricula", clave.Valor);
 
-        using MySqlDataReader lector = comando.ExecuteReader();
-        return lector.Read() ? MapeadorVehiculos.ADominio(LeerFila(lector)) : null;
+        await using MySqlDataReader lector = await comando.ExecuteReaderAsync(cancelacion);
+        return await lector.ReadAsync(cancelacion) ? MapeadorVehiculos.ADominio(LeerFila(lector)) : null;
     }
 
-    public void GuardarInspeccion(string matricula, bool aprobado, DateTimeOffset fecha)
+    public async Task GuardarInspeccionAsync(string matricula, bool aprobado, DateTimeOffset fecha, CancellationToken cancelacion = default)
     {
         Matricula clave = Matricula.Parse(matricula);
-        using MySqlConnection conexion = new(_cadenaConexion);
-        conexion.Open();
-        using MySqlCommand comando = new(
+        await using MySqlConnection conexion = await AbrirAsync(cancelacion);
+        await using MySqlCommand comando = new(
             "INSERT INTO inspecciones (matricula, aprobado, fecha) VALUES (@matricula, @aprobado, @fecha)",
             conexion);
         comando.Parameters.AddWithValue("@matricula", clave.Valor);
         comando.Parameters.AddWithValue("@aprobado", aprobado);
         comando.Parameters.AddWithValue("@fecha", fecha.UtcDateTime);   // la base de datos guarda UTC
-        comando.ExecuteNonQuery();
+        await comando.ExecuteNonQueryAsync(cancelacion);
     }
 
     // Alta o actualización del vehículo y de su propietario en una TRANSACCIÓN: o se guardan los dos, o ninguno.
-    public void Registrar(string matricula, VehiculoMotorizado vehiculo)
+    public async Task RegistrarAsync(string matricula, VehiculoMotorizado vehiculo, CancellationToken cancelacion = default)
     {
         FilaVehiculo fila = MapeadorVehiculos.AFila(Matricula.Parse(matricula), vehiculo);
 
-        using MySqlConnection conexion = new(_cadenaConexion);
-        conexion.Open();
-        using MySqlTransaction transaccion = conexion.BeginTransaction();
+        await using MySqlConnection conexion = await AbrirAsync(cancelacion);
+        await using MySqlTransaction transaccion = await conexion.BeginTransactionAsync(cancelacion);
 
         if (fila.PropietarioNif is not null)
         {
-            using MySqlCommand cliente = new("""
+            await using MySqlCommand cliente = new("""
                 INSERT INTO clientes (nif, nombre, email) VALUES (@nif, @nombre, @email)
                 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), email = COALESCE(VALUES(email), email)
                 """, conexion, transaccion);
             cliente.Parameters.AddWithValue("@nif", fila.PropietarioNif);
             cliente.Parameters.AddWithValue("@nombre", fila.PropietarioNombre);
             cliente.Parameters.AddWithValue("@email", fila.PropietarioEmail);
-            cliente.ExecuteNonQuery();
+            await cliente.ExecuteNonQueryAsync(cancelacion);
         }
 
-        using MySqlCommand comando = new("""
+        await using MySqlCommand comando = new("""
             INSERT INTO vehiculos (matricula, tipo, marca, modelo, velocidad_maxima, numero_ruedas, potencia_motor,
                                    tipo_combustible, traccion, cilindrada, capacidad_carga, numero_ejes, carga_actual, propietario_nif)
             VALUES (@matricula, @tipo, @marca, @modelo, @velocidad, @ruedas, @potencia,
@@ -101,29 +100,43 @@ public sealed class RepositorioVehiculosMySql(string cadenaConexion) : IReposito
                 numero_ejes = VALUES(numero_ejes), carga_actual = VALUES(carga_actual), propietario_nif = VALUES(propietario_nif)
             """, conexion, transaccion);
         AgregarParametros(comando, fila);
-        comando.ExecuteNonQuery();
+        await comando.ExecuteNonQueryAsync(cancelacion);
 
-        transaccion.Commit();   // sin Commit, Dispose de la transacción hace Rollback
+        await transaccion.CommitAsync(cancelacion);   // sin Commit, Dispose de la transacción hace Rollback
     }
 
-    public IReadOnlyList<(DateTimeOffset Fecha, bool Aprobado)> Historial(string matricula)
+    public async Task<IReadOnlyList<(DateTimeOffset Fecha, bool Aprobado)>> HistorialAsync(string matricula, CancellationToken cancelacion = default)
     {
         Matricula clave = Matricula.Parse(matricula);
-        using MySqlConnection conexion = new(_cadenaConexion);
-        conexion.Open();
-        using MySqlCommand comando = new(
+        await using MySqlConnection conexion = await AbrirAsync(cancelacion);
+        await using MySqlCommand comando = new(
             "SELECT fecha, aprobado FROM inspecciones WHERE matricula = @matricula ORDER BY fecha, id", conexion);
         comando.Parameters.AddWithValue("@matricula", clave.Valor);
 
         List<(DateTimeOffset, bool)> historial = [];
-        using MySqlDataReader lector = comando.ExecuteReader();
-        while (lector.Read())
+        await using MySqlDataReader lector = await comando.ExecuteReaderAsync(cancelacion);
+        while (await lector.ReadAsync(cancelacion))
         {
             DateTime fechaUtc = DateTime.SpecifyKind(lector.GetDateTime(0), DateTimeKind.Utc);
             historial.Add((new DateTimeOffset(fechaUtc), lector.GetBoolean(1)));
         }
 
         return historial;
+    }
+
+    private async Task<MySqlConnection> AbrirAsync(CancellationToken cancelacion)
+    {
+        MySqlConnection conexion = new(_cadenaConexion);
+        try
+        {
+            await conexion.OpenAsync(cancelacion);
+            return conexion;
+        }
+        catch
+        {
+            await conexion.DisposeAsync();   // si no se pudo abrir, no se devuelve: hay que liberarla aquí
+            throw;
+        }
     }
 
     private static void AgregarParametros(MySqlCommand comando, FilaVehiculo fila)

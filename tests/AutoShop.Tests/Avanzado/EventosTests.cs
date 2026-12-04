@@ -102,18 +102,18 @@ public class EventosTests
     }
 
     [Fact]
-    public void InspeccionCompletada_LlegaAEstadisticas()
+    public async Task InspeccionCompletada_LlegaAEstadisticas()
     {
         Mock<IRepositorioVehiculos> repositorio = new();
-        repositorio.Setup(r => r.Buscar("1234 BCD")).Returns(NuevoCoche("León"));
+        repositorio.Setup(r => r.BuscarAsync("1234 BCD", It.IsAny<CancellationToken>())).ReturnsAsync(NuevoCoche("León"));
         ServicioInspeccion servicio = new(repositorio.Object, Mock.Of<INotificador>(), TimeProvider.System);
         EstadisticasInspeccion estadisticas = new();
         estadisticas.Escuchar(servicio);
 
-        servicio.Inspeccionar("1234 BCD", [], "a@example.com");
-        servicio.Inspeccionar("1234 BCD", ["Luces"], "a@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", [], "a@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", ["Luces"], "a@example.com");
         estadisticas.DejarDeEscuchar(servicio);
-        servicio.Inspeccionar("1234 BCD", [], "a@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", [], "a@example.com");
 
         Assert.Equal(1, estadisticas.Favorables);
         Assert.Equal(1, estadisticas.Desfavorables);

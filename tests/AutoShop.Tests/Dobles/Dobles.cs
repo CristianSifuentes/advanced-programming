@@ -15,7 +15,8 @@ namespace AutoShop.Tests.Dobles;
 // Dummy: si alguien lo usa, el test falla. Así el test demuestra que NO se notifica.
 internal sealed class NotificadorDummy : INotificador
 {
-    public void Enviar(string destinatario, string mensaje) =>
+    // Avanzado 07 · Lanza de forma SÍNCRONA (antes de devolver un Task): el fallo aparece en la propia llamada.
+    public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default) =>
         throw new InvalidOperationException("Un dummy no debería usarse: ¿se ha notificado sin motivo?");
 }
 
@@ -24,11 +25,12 @@ internal sealed class NotificadorDummy : INotificador
 // compilador lo captura en un campo oculto. Para un doble de prueba de dos líneas es razonable.
 internal sealed class RepositorioStub(VehiculoMotorizado? vehiculo) : IRepositorioVehiculos
 {
-    public VehiculoMotorizado? Buscar(string matricula) => vehiculo;
+    // Avanzado 07 · Un stub asíncrono devuelve Tasks ya completados: el test no espera nada de verdad.
+    public Task<VehiculoMotorizado?> BuscarAsync(string matricula, CancellationToken cancelacion = default) =>
+        Task.FromResult(vehiculo);
 
-    public void GuardarInspeccion(string matricula, bool aprobado, DateTimeOffset fecha)
-    {
-    }
+    public Task GuardarInspeccionAsync(string matricula, bool aprobado, DateTimeOffset fecha, CancellationToken cancelacion = default) =>
+        Task.CompletedTask;
 }
 
 // Spy: no decide nada; registra. El test consulta después lo que quedó registrado (con Assert normales).
@@ -36,7 +38,11 @@ internal sealed class NotificadorEspia : INotificador
 {
     public List<(string Destinatario, string Mensaje)> Enviados { get; } = [];
 
-    public void Enviar(string destinatario, string mensaje) => Enviados.Add((destinatario, mensaje));
+    public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default)
+    {
+        Enviados.Add((destinatario, mensaje));
+        return Task.CompletedTask;
+    }
 }
 
 // Fake: un reloj que funciona de verdad (da la hora, avanza)... pero lo maneja el test.

@@ -28,26 +28,27 @@ namespace AutoShop.App.Lecciones;
 // ============================================================================
 public static class Leccion30DoblesDePrueba
 {
-    public static void Ejecutar()
+    // Avanzado 07 · El servicio es asíncrono desde el curso avanzado: Ejecutar pasó a EjecutarAsync.
+    public static async Task EjecutarAsync()
     {
         Console.WriteLine("\n=== Lección 30 · Stub, Fake y Mock ===");
 
-        Paso1DobleEsSoloUnaClase();
+        await Paso1DobleEsSoloUnaClase();
         Paso2RelojFalso();
         Paso3ElStubNoVeLoQueElFakeSi();
     }
 
     // Paso 1: un doble no tiene nada especial: es una clase que implementa la interfaz.
-    private static void Paso1DobleEsSoloUnaClase()
+    private static async Task Paso1DobleEsSoloUnaClase()
     {
         Console.WriteLine("\n--- Paso 1: un doble es solo una clase ---");
         NotificadorQueApunta espia = new();
         ServicioInspeccion servicio = new(new RepositorioQueSiempreDevuelve(new Coche("Seat", "León", 220m, 4, 150m, "Diésel", "Delantera")),
                                           espia, new RelojManual(new DateTimeOffset(2026, 12, 4, 10, 0, 0, TimeSpan.Zero)));
 
-        servicio.Inspeccionar("1234 BCD", [], "ana@example.com");
-        servicio.Inspeccionar("5678 DFG", ["Luces"], "luis@example.com");
-        servicio.Inspeccionar("9999 ZZZ", ["Frenos"], "flota@example.com");
+        await servicio.InspeccionarAsync("1234 BCD", [], "ana@example.com");
+        await servicio.InspeccionarAsync("5678 DFG", ["Luces"], "luis@example.com");
+        await servicio.InspeccionarAsync("9999 ZZZ", ["Frenos"], "flota@example.com");
 
         Console.WriteLine($"Stub: las 3 matrículas \"existen\" (devuelve el mismo León para todas).");
         Console.WriteLine($"Espía: apuntó {espia.Enviados.Count} avisos (la aprobada no avisa):");
@@ -101,16 +102,22 @@ internal sealed class RepositorioQueSiempreDevuelve : IRepositorioVehiculos
 
     public VehiculoMotorizado? Buscar(string matricula) => _vehiculo;
 
-    public void GuardarInspeccion(string matricula, bool aprobado, DateTimeOffset fecha)
-    {
-    }
+    public Task<VehiculoMotorizado?> BuscarAsync(string matricula, CancellationToken cancelacion = default) =>
+        Task.FromResult(Buscar(matricula));
+
+    public Task GuardarInspeccionAsync(string matricula, bool aprobado, DateTimeOffset fecha, CancellationToken cancelacion = default) =>
+        Task.CompletedTask;
 }
 
 internal sealed class NotificadorQueApunta : INotificador
 {
     public List<(string Destinatario, string Mensaje)> Enviados { get; } = [];
 
-    public void Enviar(string destinatario, string mensaje) => Enviados.Add((destinatario, mensaje));
+    public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default)
+    {
+        Enviados.Add((destinatario, mensaje));
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class RelojManual : TimeProvider

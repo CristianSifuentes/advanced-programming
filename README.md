@@ -43,6 +43,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 6. [Base de datos MySQL](#6-base-de-datos-mysql)
 
+7. [Programación asíncrona](#7-programación-asíncrona)
+
 ---
 
 ## 1. Delegados
@@ -195,5 +197,30 @@ Demostración en [Avanzado06MySql.cs](src/AutoShop.App/Lecciones/Avanzado/Avanza
 | Paso 3 de la demostración | Inyección SQL: concatenando, `x' OR '1'='1` devuelve todas las filas; con parámetro, ninguna |
 
 Matices respecto al artículo: se usa **MySqlConnector** en lugar de MySql.Data (asíncrono de verdad, licencia MIT, el que usan Pomelo y Testcontainers); no se guarda una conexión abierta en un campo; y la cadena de conexión no está en el código. Los métodos todavía son síncronos: la lección 7 los convierte.
+
+---
+
+## 7. Programación asíncrona
+
+Desde la lección 6 buscar un vehículo es una ida y vuelta a MySQL. Con métodos síncronos el hilo se queda bloqueado esperando; con `async`/`await` el hilo vuelve al pool y el método continúa cuando llega la respuesta. El cambio recorre todo el proyecto ("async all the way"):
+
+| Dónde | Qué cambió |
+|---|---|
+| `IRepositorioVehiculos` / `INotificador` | `Task` y `CancellationToken` como último parámetro |
+| `RepositorioVehiculosMySql` | `OpenAsync`, `ExecuteReaderAsync`, `ReadAsync`, `BeginTransactionAsync`, `await using`; la cancelación llega al driver |
+| `RepositorioVehiculosEnMemoria` | `Task.FromResult` / `Task.CompletedTask`: sin `async` ni `Task.Run`, porque no hay nada que esperar. `TryBuscar` pasa a este repositorio (un método async no puede tener `out`, CS1988) |
+| `ServicioInspeccion` | `InspeccionarAsync` e `InspeccionarVariasAsync`: `Task.WhenAll` limitado con `SemaphoreSlim` |
+| [RepositorioConLatencia.cs](src/AutoShop.Store/Servicios/RepositorioConLatencia.cs) | Decorador con `Task.Delay` que simula la red y cuenta las operaciones simultáneas |
+| Lecciones intermedias 18, 30 y 32, dobles de prueba y `Setup` de Moq | Migrados (`ReturnsAsync`, `ThrowsAsync`, `It.IsAny<CancellationToken>()`) |
+
+Demostración en [Avanzado07Asincronia.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado07Asincronia.cs) · pruebas en [AsincroniaTests.cs](tests/AutoShop.Tests/Avanzado/AsincroniaTests.cs). Con 100 ms de latencia, seis inspecciones tardan unos 1.200 ms en secuencia y unos 400 ms con `WhenAll` limitado a 3.
+
+Matices respecto al artículo: asíncrono no es paralelo (una sola tarea no va más rápido; se gana al solapar esperas o al atender más peticiones con los mismos hilos); `Task.Run` es para trabajo de CPU, no para E/S; `await` sobre `WhenAll` relanza solo la primera excepción (todas están en `Exception`); y `async void` solo en manejadores de eventos.
+
+| Regla | Error |
+|---|---|
+| `await` en un método sin `async` | CS4032 |
+| `async` con parámetros `out` / `ref` | CS1988 |
+| Llamar a un método asíncrono sin `await` | CS4014 |
 
 ---

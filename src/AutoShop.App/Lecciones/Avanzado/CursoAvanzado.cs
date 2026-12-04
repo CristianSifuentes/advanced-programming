@@ -22,6 +22,7 @@ public static class CursoAvanzado
         (4, "Covarianza y contravarianza", Avanzado04Varianza.EjecutarAsync),
         (5, "Rendimiento", Avanzado05Rendimiento.EjecutarAsync),
         (6, "Base de datos MySQL", Avanzado06MySql.EjecutarAsync),
+        (7, "Programación asíncrona", Avanzado07Asincronia.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
