@@ -35,9 +35,15 @@ public class ConstructoresPrimariosTests
     }
 
     // Que las dependencias sigan siendo readonly es una decisión de diseño: se comprueba.
+    // Avanzado 02 · Un evento "field-like" (InspeccionCompletada) tiene un campo oculto con su mismo nombre que
+    // NO puede ser readonly (+= lo reasigna). Ese campo es del evento, no una dependencia: se excluye.
     [Fact]
-    public void ServicioInspeccion_SoloTieneCamposReadonly() =>
+    public void ServicioInspeccion_SoloTieneCamposReadonly()
+    {
+        HashSet<string> eventos = [.. typeof(ServicioInspeccion).GetEvents().Select(e => e.Name)];
+
         Assert.All(
-            typeof(ServicioInspeccion).GetFields(BindingFlags.Instance | BindingFlags.NonPublic),
+            typeof(ServicioInspeccion).GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(c => !eventos.Contains(c.Name)),
             campo => Assert.True(campo.IsInitOnly, $"{campo.Name} debería ser readonly"));
+    }
 }

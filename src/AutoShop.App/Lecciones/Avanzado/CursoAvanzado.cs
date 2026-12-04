@@ -17,6 +17,7 @@ public static class CursoAvanzado
     private static readonly IReadOnlyList<(int Numero, string Titulo, Func<Task> Ejecutar)> Lecciones =
     [
         (1, "Delegados", Avanzado01Delegados.EjecutarAsync),
+        (2, "Eventos", Avanzado02Eventos.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
