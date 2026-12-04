@@ -2,7 +2,10 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using AutoShop.Store.Eventos;
 using AutoShop.Store.Inspeccion;
+using AutoShop.Store.Registro;
 using AutoShop.Store.Textos;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AutoShop.Store;
 
@@ -83,7 +86,15 @@ public sealed class VehiculoNoEncontradoException : AutoShopException
 //   - readonly (nadie lo reasigna),
 //   - la validación de la lección 24 (en el inicializador, con ?? throw: no hay cuerpo de constructor),
 //   - y la duda del artículo sobre nombres desaparece: dentro de los métodos solo se ve _repositorio.
-public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotificador notificador, TimeProvider reloj)
+//
+// Avanzado 17 · Cuarta dependencia, OPCIONAL: ILogger<ServicioInspeccion>. Sin ella se usa NullLogger (no registra
+// nada), así que todo el código y los tests anteriores siguen igual. Con un contenedor de dependencias (la API) se
+// inyecta sola.
+public sealed class ServicioInspeccion(
+    IRepositorioVehiculos repositorio,
+    INotificador notificador,
+    TimeProvider reloj,
+    ILogger<ServicioInspeccion>? registro = null)
 {
     public static readonly TimeSpan PlazoReparacion = TimeSpan.FromDays(30);
 
@@ -95,6 +106,7 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
     private readonly IRepositorioVehiculos _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
     private readonly INotificador _notificador = notificador ?? throw new ArgumentNullException(nameof(notificador));
     private readonly TimeProvider _reloj = reloj ?? throw new ArgumentNullException(nameof(reloj));
+    private readonly ILogger _registro = registro ?? NullLogger<ServicioInspeccion>.Instance;
 
     // Avanzado 02 · Evento: cada inspección terminada se publica. Estadísticas, auditoría o una pantalla
     // se enteran suscribiéndose; el servicio no tiene que conocerlos (bajo acoplamiento).
@@ -120,8 +132,16 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
 
         // Lección 24: '??' + 'throw' (expresión throw, C# 7): o hay vehículo, o se lanza. Después de esta
         // línea el compilador SABE que 'vehiculo' no es null (es VehiculoMotorizado, sin '?').
-        VehiculoMotorizado vehiculo = await _repositorio.BuscarAsync(matricula, cancelacion)
-            ?? throw new VehiculoNoEncontradoException(matricula);
+        // Avanzado 17 · Un ÁMBITO (scope): todos los logs escritos dentro llevan la propiedad Matricula, también los
+        // del repositorio o del notificador, sin pasársela. Se cierra con el using.
+        using IDisposable? ambito = RegistroTaller.AmbitoInspeccion(_registro, matricula);
+
+        VehiculoMotorizado? vehiculo = await _repositorio.BuscarAsync(matricula, cancelacion);
+        if (vehiculo is null)
+        {
+            RegistroTaller.VehiculoNoEncontrado(_registro, matricula);
+            throw new VehiculoNoEncontradoException(matricula);
+        }
 
         return await RegistrarAsync(matricula, vehiculo, defectos, emailDueno, cancelacion);
     }
@@ -178,7 +198,7 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
     // Avanzado 09 · La misma inspección con el PATRÓN RESULT: los fallos esperables (matrícula mal escrita, vehículo
     // que no está, motor encendido) no lanzan excepciones, viajan por el raíl de error. Cada paso es una línea.
     // Las excepciones siguen existiendo para lo que no es negocio: argumentos null, la base de datos caída...
-    public Task<Resultado<InformeInspeccion>> IntentarInspeccionarAsync(
+    public async Task<Resultado<InformeInspeccion>> IntentarInspeccionarAsync(
         string matriculaEntrada,
         Inspector inspector,
         string emailDueno,
@@ -187,6 +207,21 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         ArgumentNullException.ThrowIfNull(inspector);
         ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
 
+        Resultado<InformeInspeccion> resultado = await InspeccionEnRailesAsync(matriculaEntrada, inspector, emailDueno, cancelacion);
+        if (!resultado.Exito)
+        {
+            RegistroTaller.InspeccionRechazada(_registro, resultado.Errores[0]);   // Avanzado 17: el raíl de error también se registra
+        }
+
+        return resultado;
+    }
+
+    private Task<Resultado<InformeInspeccion>> InspeccionEnRailesAsync(
+        string matriculaEntrada,
+        Inspector inspector,
+        string emailDueno,
+        CancellationToken cancelacion)
+    {
         return Resultado<string>.Ok(matriculaEntrada ?? string.Empty)
             .Bind(LeerMatricula)
             .BindAsync(matricula => BuscarParaInspeccionAsync(matricula, cancelacion))
@@ -258,6 +293,7 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         DateTimeOffset? limite = aprobado ? null : ahora + PlazoReparacion;
 
         await _repositorio.GuardarInspeccionAsync(matricula, aprobado, ahora, cancelacion);
+        RegistroTaller.InspeccionRegistrada(_registro, matricula, aprobado, defectos.Count);
 
         // Solo se avisa si hay algo que reparar.
         if (!aprobado)
@@ -274,6 +310,7 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
 
             // También con asignación compuesta (+=, -=, ??=...). Con ++ no: CS1059 (laboratorio 32).
             vehiculo.Propietario?.AvisosRecibidos += 1;
+            RegistroTaller.AvisoEnviado(_registro, RegistroTaller.Enmascarar(emailDueno));
         }
 
         InformeInspeccion informe = new(matricula, aprobado, ahora, limite, defectos);
