@@ -9,9 +9,9 @@ namespace AutoShop.Tests;
 // las tres se sustituyen por objetos simulados que controlamos desde el test:
 //
 //   Mock<IRepositorioVehiculos> repo = new();
-//   repo.Setup(r => r.Buscar("1234ABC")).Returns(moto);   → "cuando te pidan esto, devuelve aquello"
+//   repo.Setup(r => r.BuscarAsync("1234ABC", It.IsAny<CancellationToken>())).ReturnsAsync(moto);   → "cuando te pidan esto, devuelve aquello"
 //   servicio = new ServicioInspeccion(repo.Object, ...);  → .Object es el objeto falso, del tipo de la interfaz
-//   repo.Verify(r => r.GuardarInspeccion(...), Times.Once);   → "¿te llamaron así?"
+//   repo.Verify(r => r.GuardarInspeccionAsync(..., It.IsAny<CancellationToken>()), Times.Once);   → "¿te llamaron así?"
 //
 // Por dentro, Moq genera EN EJECUCIÓN una clase que implementa la interfaz (o deriva de la clase)
 // usando Castle DynamicProxy. Por eso solo puede simular interfaces y miembros virtual/abstract
@@ -44,13 +44,13 @@ public class ServicioInspeccionTests
     private static Moto NuevaMoto() => new("Ducati", "Monster", 250m, 2, 111m, "Gasolina", 937);
 
     [Fact]
-    public void Inspeccionar_SinDefectos_GuardaFavorableYNoAvisa()
+    public async Task Inspeccionar_SinDefectos_GuardaFavorableYNoAvisa()
     {
         // Arrange: Setup + Returns
-        _repositorio.Setup(r => r.Buscar(Matricula)).Returns(NuevaMoto());
+        _repositorio.Setup(r => r.BuscarAsync(Matricula, It.IsAny<CancellationToken>())).ReturnsAsync(NuevaMoto());
 
         // Act
-        InformeInspeccion informe = _servicio.Inspeccionar(Matricula, [], Email);
+        InformeInspeccion informe = await _servicio.InspeccionarAsync(Matricula, [], Email);
 
         // Assert sobre el RESULTADO...
         Assert.True(informe.Aprobado);
@@ -58,108 +58,110 @@ public class ServicioInspeccionTests
         Assert.Null(informe.FechaLimiteReparacion);
 
         // ...y sobre las INTERACCIONES (Verify): esto es lo que un mock añade a un test normal.
-        _repositorio.Verify(r => r.GuardarInspeccion(Matricula, true, Ahora), Times.Once);
-        _notificador.Verify(n => n.Enviar(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _repositorio.Verify(r => r.GuardarInspeccionAsync(Matricula, true, Ahora, It.IsAny<CancellationToken>()), Times.Once);
+        _notificador.Verify(n => n.EnviarAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public void Inspeccionar_ConDefectos_GuardaDesfavorableYAvisaConElPlazo()
+    public async Task Inspeccionar_ConDefectos_GuardaDesfavorableYAvisaConElPlazo()
     {
-        _repositorio.Setup(r => r.Buscar(Matricula)).Returns(NuevaMoto());
+        _repositorio.Setup(r => r.BuscarAsync(Matricula, It.IsAny<CancellationToken>())).ReturnsAsync(NuevaMoto());
 
-        InformeInspeccion informe = _servicio.Inspeccionar(Matricula, ["Frenos", "Luz trasera"], Email);
+        InformeInspeccion informe = await _servicio.InspeccionarAsync(Matricula, ["Frenos", "Luz trasera"], Email);
 
         Assert.False(informe.Aprobado);
         Assert.Equal(Ahora.AddDays(30), informe.FechaLimiteReparacion);   // exacto gracias al reloj simulado
 
-        _repositorio.Verify(r => r.GuardarInspeccion(Matricula, false, Ahora), Times.Once);
+        _repositorio.Verify(r => r.GuardarInspeccionAsync(Matricula, false, Ahora, It.IsAny<CancellationToken>()), Times.Once);
 
         // It.Is<T>(condición): comprueba el argumento sin exigir el texto completo.
-        _notificador.Verify(n => n.Enviar(
+        _notificador.Verify(n => n.EnviarAsync(
             Email,
-            It.Is<string>(m => m.Contains("Frenos", StringComparison.Ordinal) && m.Contains("03/01/2027", StringComparison.Ordinal))),
+            It.Is<string>(m => m.Contains("Frenos", StringComparison.Ordinal) && m.Contains("03/01/2027", StringComparison.Ordinal)), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public void Inspeccionar_ConDefectos_ElMensajeLlevaElVehiculo()
+    public async Task Inspeccionar_ConDefectos_ElMensajeLlevaElVehiculo()
     {
-        _repositorio.Setup(r => r.Buscar(Matricula)).Returns(NuevaMoto());
+        _repositorio.Setup(r => r.BuscarAsync(Matricula, It.IsAny<CancellationToken>())).ReturnsAsync(NuevaMoto());
 
         // Callback: CAPTURAR lo que se le pasó al mock para comprobarlo con Assert normales.
         string? mensajeEnviado = null;
         _notificador
-            .Setup(n => n.Enviar(It.IsAny<string>(), It.IsAny<string>()))
-            .Callback<string, string>((_, mensaje) => mensajeEnviado = mensaje);
+            .Setup(n => n.EnviarAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, CancellationToken>((_, mensaje, _) => mensajeEnviado = mensaje);
 
-        _servicio.Inspeccionar(Matricula, ["Neumático"], Email);
+        await _servicio.InspeccionarAsync(Matricula, ["Neumático"], Email);
 
         Assert.NotNull(mensajeEnviado);
         Assert.StartsWith("Ducati Monster (1234 BCD)", mensajeEnviado, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Inspeccionar_MatriculaDesconocida_LanzaYNoGuardaNada()
+    public async Task Inspeccionar_MatriculaDesconocida_LanzaYNoGuardaNada()
     {
         // Sin Setup, un mock "Loose" (el modo por defecto) devuelve el valor por defecto: null.
         // Es justo el caso "no encontrado", sin escribir nada.
+        // Avanzado 07 · Para un método que devuelve Task<T>, Moq devuelve un Task YA COMPLETADO con default(T):
+        // await recibe null, no una excepción.
 
-        VehiculoNoEncontradoException ex = Assert.Throws<VehiculoNoEncontradoException>(
-            () => _servicio.Inspeccionar("0000XXX", [], Email));
+        VehiculoNoEncontradoException ex = await Assert.ThrowsAsync<VehiculoNoEncontradoException>(
+            () => _servicio.InspeccionarAsync("0000XXX", [], Email));
 
         Assert.Equal("0000 XXX", ex.Matricula);   // normalizada
-        _repositorio.Verify(r => r.GuardarInspeccion(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<DateTimeOffset>()), Times.Never);
+        _repositorio.Verify(r => r.GuardarInspeccionAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
         _notificador.VerifyNoOtherCalls();   // ninguna llamada al notificador, de ningún tipo
     }
 
     [Fact]
-    public void Inspeccionar_SiElRepositorioFalla_LaExcepcionLlegaAlLlamador()
+    public async Task Inspeccionar_SiElRepositorioFalla_LaExcepcionLlegaAlLlamador()
     {
-        _repositorio.Setup(r => r.Buscar(Matricula)).Returns(NuevaMoto());
+        _repositorio.Setup(r => r.BuscarAsync(Matricula, It.IsAny<CancellationToken>())).ReturnsAsync(NuevaMoto());
         // Setup + Throws: simular un fallo que en la vida real sería difícil de provocar (base de datos caída).
         _repositorio
-            .Setup(r => r.GuardarInspeccion(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<DateTimeOffset>()))
-            .Throws(new TimeoutException("Base de datos sin respuesta"));
+            .Setup(r => r.GuardarInspeccionAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TimeoutException("Base de datos sin respuesta"));
 
-        Assert.Throws<TimeoutException>(() => _servicio.Inspeccionar(Matricula, ["Frenos"], Email));
+        await Assert.ThrowsAsync<TimeoutException>(() => _servicio.InspeccionarAsync(Matricula, ["Frenos"], Email));
 
         // Como falló al guardar, no se avisó al dueño de una inspección que no consta.
-        _notificador.Verify(n => n.Enviar(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _notificador.Verify(n => n.EnviarAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
     [InlineData("1234-bcd")]
     [InlineData("1234bcd")]
-    public void Inspeccionar_MatriculaEnOtroFormato_SeNormalizaAntesDeBuscar(string entrada)
+    public async Task Inspeccionar_MatriculaEnOtroFormato_SeNormalizaAntesDeBuscar(string entrada)
     {
-        _repositorio.Setup(r => r.Buscar(Matricula)).Returns(NuevaMoto());
+        _repositorio.Setup(r => r.BuscarAsync(Matricula, It.IsAny<CancellationToken>())).ReturnsAsync(NuevaMoto());
 
-        InformeInspeccion informe = _servicio.Inspeccionar(entrada, [], Email);
+        InformeInspeccion informe = await _servicio.InspeccionarAsync(entrada, [], Email);
 
         Assert.Equal(Matricula, informe.Matricula);
-        _repositorio.Verify(r => r.Buscar("1234 BCD"), Times.Once);
+        _repositorio.Verify(r => r.BuscarAsync("1234 BCD", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
     [InlineData("1234ABC")]    // A es vocal: las matrículas españolas no llevan vocales
     [InlineData("123BCD")]
     [InlineData("1234 BCD\n")]
-    public void Inspeccionar_MatriculaInvalida_LanzaSinTocarElRepositorio(string entrada)
+    public async Task Inspeccionar_MatriculaInvalida_LanzaSinTocarElRepositorio(string entrada)
     {
-        Assert.Throws<ArgumentException>(() => _servicio.Inspeccionar(entrada, [], Email));
+        await Assert.ThrowsAsync<ArgumentException>(() => _servicio.InspeccionarAsync(entrada, [], Email));
 
         _repositorio.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public void MockStrict_FallaAnteCualquierLlamadaNoPreparada()
+    public async Task MockStrict_FallaAnteCualquierLlamadaNoPreparada()
     {
         // MockBehavior.Strict: toda llamada sin Setup lanza MockException.
         // Útil para asegurarse de que el código NO hace nada que no esperamos.
         Mock<IRepositorioVehiculos> estricto = new(MockBehavior.Strict);
         ServicioInspeccion servicio = new(estricto.Object, _notificador.Object, _reloj.Object);
 
-        Assert.Throws<MockException>(() => servicio.Inspeccionar(Matricula, [], Email));
+        await Assert.ThrowsAsync<MockException>(() => servicio.InspeccionarAsync(Matricula, [], Email));
     }
 }
 

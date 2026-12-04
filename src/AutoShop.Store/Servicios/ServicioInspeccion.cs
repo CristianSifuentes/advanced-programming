@@ -63,7 +63,14 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
     // se enteran suscribiéndose; el servicio no tiene que conocerlos (bajo acoplamiento).
     public event EventHandler<InspeccionCompletadaEventArgs>? InspeccionCompletada;
 
-    public InformeInspeccion Inspeccionar(string matriculaEntrada, IReadOnlyList<string> defectos, string emailDueno)
+    // Avanzado 07 · Asíncrono de punta a punta ("async all the way"): el servicio espera al repositorio y al
+    // notificador con await. Mezclar (.Result, .Wait(), GetAwaiter().GetResult()) bloquea un hilo y puede
+    // provocar bloqueos mutuos o agotar el thread pool (lección 19).
+    public async Task<InformeInspeccion> InspeccionarAsync(
+        string matriculaEntrada,
+        IReadOnlyList<string> defectos,
+        string emailDueno,
+        CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(defectos);
         ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
@@ -76,24 +83,59 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
 
         // Lección 24: '??' + 'throw' (expresión throw, C# 7): o hay vehículo, o se lanza. Después de esta
         // línea el compilador SABE que 'vehiculo' no es null (es VehiculoMotorizado, sin '?').
-        VehiculoMotorizado vehiculo = _repositorio.Buscar(matricula)
+        VehiculoMotorizado vehiculo = await _repositorio.BuscarAsync(matricula, cancelacion)
             ?? throw new VehiculoNoEncontradoException(matricula);
 
-        return Registrar(matricula, vehiculo, defectos, emailDueno);
+        return await RegistrarAsync(matricula, vehiculo, defectos, emailDueno, cancelacion);
     }
 
     // Avanzado 01 · Los defectos ya no llegan escritos: los DESCUBRE el inspector, que es una lista de
     // delegados (ReglaInspeccion). El servicio no sabe qué reglas hay; solo las ejecuta.
-    public InformeInspeccion Inspeccionar(string matriculaEntrada, Inspector inspector, string emailDueno)
+    public async Task<InformeInspeccion> InspeccionarAsync(
+        string matriculaEntrada,
+        Inspector inspector,
+        string emailDueno,
+        CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(inspector);
         ArgumentException.ThrowIfNullOrWhiteSpace(emailDueno);
 
         Matricula matricula = ParsearMatricula(matriculaEntrada);
-        VehiculoMotorizado vehiculo = _repositorio.Buscar(matricula)
+        VehiculoMotorizado vehiculo = await _repositorio.BuscarAsync(matricula, cancelacion)
             ?? throw new VehiculoNoEncontradoException(matricula);
 
-        return Registrar(matricula, vehiculo, inspector.Revisar(vehiculo), emailDueno);
+        return await RegistrarAsync(matricula, vehiculo, inspector.Revisar(vehiculo), emailDueno, cancelacion);
+    }
+
+    // Avanzado 07 · Varias inspecciones A LA VEZ. Las esperas (red, base de datos) se solapan: el tiempo total se
+    // parece al de la más lenta, no a la suma. Task.WhenAll espera a todas y, si alguna falla, relanza la primera
+    // excepción (las demás quedan en la propiedad Exception del Task).
+    // SemaphoreSlim limita cuántas van a la vez: sin límite, 1.000 matrículas serían 1.000 conexiones simultáneas.
+    public async Task<IReadOnlyList<InformeInspeccion>> InspeccionarVariasAsync(
+        IEnumerable<string> matriculas,
+        Inspector inspector,
+        string emailDueno,
+        int maximoEnParalelo = 4,
+        CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(matriculas);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximoEnParalelo);
+
+        using SemaphoreSlim limite = new(maximoEnParalelo);
+        IEnumerable<Task<InformeInspeccion>> tareas = matriculas.Select(async matricula =>
+        {
+            await limite.WaitAsync(cancelacion);
+            try
+            {
+                return await InspeccionarAsync(matricula, inspector, emailDueno, cancelacion);
+            }
+            finally
+            {
+                limite.Release();
+            }
+        });
+
+        return await Task.WhenAll(tareas);   // el resultado respeta el ORDEN de entrada, no el de terminación
     }
 
     private static Matricula ParsearMatricula(string matriculaEntrada) =>
@@ -101,7 +143,12 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
             ? matricula
             : throw new ArgumentException($"'{matriculaEntrada}' no es una matrícula válida (formato 1234 BCD).", nameof(matriculaEntrada));
 
-    private InformeInspeccion Registrar(Matricula matricula, VehiculoMotorizado vehiculo, IReadOnlyList<string> defectos, string emailDueno)
+    private async Task<InformeInspeccion> RegistrarAsync(
+        Matricula matricula,
+        VehiculoMotorizado vehiculo,
+        IReadOnlyList<string> defectos,
+        string emailDueno,
+        CancellationToken cancelacion)
     {
         vehiculo.Inspeccionar();
 
@@ -115,15 +162,16 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
         bool aprobado = defectos.Count == 0;
         DateTimeOffset? limite = aprobado ? null : ahora + PlazoReparacion;
 
-        _repositorio.GuardarInspeccion(matricula, aprobado, ahora);
+        await _repositorio.GuardarInspeccionAsync(matricula, aprobado, ahora, cancelacion);
 
         // Solo se avisa si hay algo que reparar.
         if (!aprobado)
         {
-            _notificador.Enviar(
+            await _notificador.EnviarAsync(
                 emailDueno,
                 $"{vehiculo.Marca} {vehiculo.Modelo} ({matricula}) no ha superado la inspección: " +
-                $"{string.Join(", ", defectos)}. Plazo para repararlo: {limite:dd/MM/yyyy}.");
+                $"{string.Join(", ", defectos)}. Plazo para repararlo: {limite:dd/MM/yyyy}.",
+                cancelacion);
 
             // También con asignación compuesta (+=, -=, ??=...). Con ++ no: CS1059 (laboratorio 32).
             vehiculo.Propietario?.AvisosRecibidos += 1;

@@ -22,18 +22,19 @@ namespace AutoShop.App.Lecciones;
 // ============================================================================
 public static class Leccion32AsignacionCondicionalNula
 {
-    public static void Ejecutar()
+    // Avanzado 07 · El servicio es asíncrono desde el curso avanzado: Ejecutar pasó a EjecutarAsync.
+    public static async Task EjecutarAsync()
     {
         Console.WriteLine("\n=== Lección 32 · Asignación condicional nula (?.=) ===");
 
-        Paso1EnElServicio();
+        await Paso1EnElServicio();
         Paso2LaDerechaNoSeEvalua();
         Paso3Indexadores();
         Paso4ElCompiladorTomaNota();
     }
 
     // Paso 1: dos vehículos, uno con dueño y otro sin él, por el mismo código.
-    private static void Paso1EnElServicio()
+    private static async Task Paso1EnElServicio()
     {
         Console.WriteLine("\n--- Paso 1: en ServicioInspeccion ---");
         RepositorioVehiculosEnMemoria repositorio = new();
@@ -44,11 +45,11 @@ public static class Leccion32AsignacionCondicionalNula
         repositorio.Registrar("2222 BCD", deExposicion);
 
         ServicioInspeccion servicio = new(repositorio, new NotificadorQueApunta(), TimeProvider.System);
-        servicio.Inspeccionar("1111 BCD", ["Frenos"], "lucia@example.com");
-        servicio.Inspeccionar("2222 BCD", ["Luces"], "comercial@example.com");   // sin dueño: ni email ni contador, y sin excepción
+        await servicio.InspeccionarAsync("1111 BCD", ["Frenos"], "lucia@example.com");
+        await servicio.InspeccionarAsync("2222 BCD", ["Luces"], "comercial@example.com");   // sin dueño: ni email ni contador, y sin excepción
 
         Console.WriteLine($"Lucía: email {lucia.Email} · avisos {lucia.AvisosRecibidos}");
-        servicio.Inspeccionar("1111 BCD", ["Frenos"], "otro@example.com");
+        await servicio.InspeccionarAsync("1111 BCD", ["Frenos"], "otro@example.com");
         Console.WriteLine($"Segunda inspección con otro email → sigue {lucia.Email} (??= no sobrescribe) · avisos {lucia.AvisosRecibidos}");
     }
 

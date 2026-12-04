@@ -23,31 +23,29 @@ public static class Avanzado06MySql
 {
     public const string VariableConexion = "AUTOSHOP_MYSQL";
 
-    public static Task EjecutarAsync()
+    public static async Task EjecutarAsync()
     {
         string? cadena = Environment.GetEnvironmentVariable(VariableConexion);
         if (string.IsNullOrWhiteSpace(cadena))
         {
             Console.WriteLine($"Sin base de datos: define {VariableConexion} (ver docker-compose.yml) para ejecutar esta lección.");
-            return Task.CompletedTask;
+            return;
         }
 
         RepositorioVehiculosMySql repositorio = new(cadena);
         try
         {
-            Paso1RegistrarYBuscar(repositorio);
-            Paso2ElMismoServicioConOtroRepositorio(repositorio);
-            Paso3InyeccionSql(cadena);
+            await Paso1RegistrarYBuscar(repositorio);
+            await Paso2ElMismoServicioConOtroRepositorio(repositorio);
+            await Paso3InyeccionSql(cadena);
         }
         catch (MySqlException ex)
         {
             Console.WriteLine($"MySQL no responde ({ex.ErrorCode}): {ex.Message}. ¿Está arrancado 'docker compose up -d'?");
         }
-
-        return Task.CompletedTask;
     }
 
-    private static void Paso1RegistrarYBuscar(RepositorioVehiculosMySql repositorio)
+    private static async Task Paso1RegistrarYBuscar(RepositorioVehiculosMySql repositorio)
     {
         Console.WriteLine("\n--- Paso 1: registrar y buscar ---");
         Camion camion = new("Volvo", "FH16", 120m, 750m, "Diésel", 20_000m, 3)
@@ -55,45 +53,49 @@ public static class Avanzado06MySql
             Propietario = new Cliente("12345678z", "Transportes Ruiz", "flota@example.com"),
         };
         camion.Cargar(8_500m);
-        repositorio.Registrar("4321-xyz", camion);
+        await repositorio.RegistrarAsync("4321-xyz", camion);
 
-        VehiculoMotorizado? leido = repositorio.Buscar("4321 XYZ");
+        VehiculoMotorizado? leido = await repositorio.BuscarAsync("4321 XYZ");
         Console.WriteLine($"Leído de MySQL: {leido} · propietario: {leido?.Propietario}");
         Console.WriteLine($"¿Es otro objeto? {!ReferenceEquals(camion, leido)} (se reconstruye desde la fila, con sus reglas)");
-        Console.WriteLine($"Matrícula que no existe: {repositorio.Buscar("0000 BBB")?.ToString() ?? "null"}");
+        Console.WriteLine($"Matrícula que no existe: {(await repositorio.BuscarAsync("0000 BBB"))?.ToString() ?? "null"}");
     }
 
-    private static void Paso2ElMismoServicioConOtroRepositorio(RepositorioVehiculosMySql repositorio)
+    private static async Task Paso2ElMismoServicioConOtroRepositorio(RepositorioVehiculosMySql repositorio)
     {
         Console.WriteLine("\n--- Paso 2: ServicioInspeccion no cambia ---");
         ServicioInspeccion servicio = new(repositorio, new NotificadorConsola(), TimeProvider.System);
-        servicio.Inspeccionar("4321 XYZ", ["Luz de freno fundida"], "flota@example.com");
+        await servicio.InspeccionarAsync("4321 XYZ", ["Luz de freno fundida"], "flota@example.com");
 
-        foreach ((DateTimeOffset fecha, bool aprobado) in repositorio.Historial("4321 XYZ").TakeLast(3))
+        foreach ((DateTimeOffset fecha, bool aprobado) in (await repositorio.HistorialAsync("4321 XYZ")).TakeLast(3))
         {
             Console.WriteLine($"  {fecha:yyyy-MM-dd HH:mm:ss} UTC · {(aprobado ? "favorable" : "desfavorable")}");
         }
     }
 
     // Paso 3: por qué los parámetros. Con texto concatenado, el valor se convierte en parte del SQL.
-    private static void Paso3InyeccionSql(string cadena)
+    private static async Task Paso3InyeccionSql(string cadena)
     {
         Console.WriteLine("\n--- Paso 3: inyección SQL ---");
         const string Malicioso = "x' OR '1'='1";
 
-        using MySqlConnection conexion = new(cadena);
-        conexion.Open();
+        await using MySqlConnection conexion = new(cadena);
+        await conexion.OpenAsync();
 
-        using MySqlCommand concatenado = new($"SELECT COUNT(*) FROM vehiculos WHERE matricula = '{Malicioso}'", conexion);
-        Console.WriteLine($"Concatenando: {concatenado.CommandText}\n  → {concatenado.ExecuteScalar()} filas (¡todas!)");
+        await using MySqlCommand concatenado = new($"SELECT COUNT(*) FROM vehiculos WHERE matricula = '{Malicioso}'", conexion);
+        Console.WriteLine($"Concatenando: {concatenado.CommandText}\n  → {await concatenado.ExecuteScalarAsync()} filas (¡todas!)");
 
-        using MySqlCommand conParametro = new("SELECT COUNT(*) FROM vehiculos WHERE matricula = @matricula", conexion);
+        await using MySqlCommand conParametro = new("SELECT COUNT(*) FROM vehiculos WHERE matricula = @matricula", conexion);
         conParametro.Parameters.AddWithValue("@matricula", Malicioso);
-        Console.WriteLine($"Con parámetro: {conParametro.ExecuteScalar()} filas (el valor es un dato, nunca código)");
+        Console.WriteLine($"Con parámetro: {await conParametro.ExecuteScalarAsync()} filas (el valor es un dato, nunca código)");
     }
 
     private sealed class NotificadorConsola : INotificador
     {
-        public void Enviar(string destinatario, string mensaje) => Console.WriteLine($"  [aviso a {destinatario}] {mensaje}");
+        public Task EnviarAsync(string destinatario, string mensaje, CancellationToken cancelacion = default)
+        {
+            Console.WriteLine($"  [aviso a {destinatario}] {mensaje}");
+            return Task.CompletedTask;
+        }
     }
 }

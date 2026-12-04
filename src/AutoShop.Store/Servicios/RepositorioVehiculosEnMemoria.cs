@@ -29,4 +29,24 @@ public sealed class RepositorioVehiculosEnMemoria : IRepositorioVehiculos
 
     public void GuardarInspeccion(string matricula, bool aprobado, DateTimeOffset fecha) =>
         _historial.Add($"{fecha:yyyy-MM-dd} {matricula}: {(aprobado ? "favorable" : "desfavorable")}");
+
+    // Avanzado 07 · En memoria no hay nada que esperar: el resultado ya está. No se escribe 'async' (crearía una
+    // máquina de estados para nada) ni Task.Run (gastaría un hilo del pool para un trabajo instantáneo):
+    // se devuelve un Task YA COMPLETADO con Task.FromResult / Task.CompletedTask.
+    // La cancelación se respeta igualmente: si ya está pedida, se devuelve un Task cancelado.
+    public Task<VehiculoMotorizado?> BuscarAsync(string matricula, CancellationToken cancelacion = default) =>
+        cancelacion.IsCancellationRequested
+            ? Task.FromCanceled<VehiculoMotorizado?>(cancelacion)
+            : Task.FromResult(Buscar(matricula));
+
+    public Task GuardarInspeccionAsync(string matricula, bool aprobado, DateTimeOffset fecha, CancellationToken cancelacion = default)
+    {
+        if (cancelacion.IsCancellationRequested)
+        {
+            return Task.FromCanceled(cancelacion);
+        }
+
+        GuardarInspeccion(matricula, aprobado, fecha);
+        return Task.CompletedTask;
+    }
 }
