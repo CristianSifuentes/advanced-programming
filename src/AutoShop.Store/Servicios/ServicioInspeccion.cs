@@ -9,7 +9,13 @@ public sealed record InformeInspeccion(
     bool Aprobado,
     DateTimeOffset Fecha,
     DateTimeOffset? FechaLimiteReparacion,
-    IReadOnlyList<string> Defectos);
+    IReadOnlyList<string> Defectos)
+{
+    // Avanzado 08 · Un record NO es inmutable "en profundidad": sus propiedades no se reasignan, pero si una es una
+    // lista, la LISTA sí puede cambiar. Antes, quien llamaba a InspeccionarAsync(m, defectos, ...) con una List y la
+    // modificaba después, cambiaba también el informe ya emitido. Ahora se guarda una COPIA inmutable.
+    public IReadOnlyList<string> Defectos { get; init; } = [.. Defectos ?? throw new ArgumentNullException(nameof(Defectos))];
+}
 
 public sealed class VehiculoNoEncontradoException : AutoShopException
 {
