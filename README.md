@@ -29,4 +29,31 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 ## Contenido
 
+1. [Delegados](#1-delegados)
+
+---
+
+## 1. Delegados
+
+Un delegado es un **tipo** cuyos valores son métodos con una firma concreta. `ReglaInspeccion` (`string? (VehiculoMotorizado)`) convierte cada regla del taller en un valor que se guarda, se combina y se pasa como parámetro. Con eso, `ServicioInspeccion` ya no recibe los defectos escritos: los descubre ejecutando las reglas de un `Inspector`.
+
+Demostración en [Avanzado01Delegados.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado01Delegados.cs) · pruebas en [DelegadosTests.cs](tests/AutoShop.Tests/Avanzado/DelegadosTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [ReglaInspeccion.cs](src/AutoShop.Store/Inspeccion/ReglaInspeccion.cs) | El tipo delegado, reglas estáticas (`Target` es `null`) y una de instancia (`LimiteVelocidad.Revisar`, `Target` es el objeto) |
+| [Inspector.cs](src/AutoShop.Store/Inspeccion/Inspector.cs) | Un delegado **multicast** con `+=` / `-=`; recoge todos los resultados con `GetInvocationList()` |
+| `ServicioInspeccion.Inspeccionar(matricula, inspector, email)` | Los defectos salen de las reglas; el servicio no sabe cuáles hay |
+| `CursoAvanzado` | El propio menú del curso es una lista de `Func<Task>` |
+
+Matices respecto al artículo: un delegado no es un "puntero a función" sino un objeto (`MulticastDelegate`) que guarda el método y su `Target`; un multicast con retorno solo devuelve el del **último** método; y los delegados son inmutables, `+=` crea uno nuevo. `Func`/`Action`/`Predicate` bastan casi siempre, pero dos delegados con la misma firma siguen siendo tipos distintos.
+
+| Regla | Error |
+|---|---|
+| Método con otro tipo de retorno | CS0407 |
+| Ninguna sobrecarga encaja con la firma | CS0123 |
+| `Func<…>` asignado a `ReglaInspeccion` | CS0029 |
+| Method group a un tipo que no es delegado | CS0428 |
+| Pasar el resultado de la llamada en vez del método | CS0149 |
+
 ---
