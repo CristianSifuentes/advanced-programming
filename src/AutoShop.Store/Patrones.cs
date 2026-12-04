@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.RegularExpressions;
 
 namespace AutoShop.Store;
@@ -41,12 +42,63 @@ public static partial class Patrones
     public static bool EsMatricula(string texto) => Matricula().IsMatch(texto);
 
     // Normaliza "1234-bcd", "1234 BCD" o "1234bcd" → "1234 BCD" usando los grupos con nombre.
-    public static string? NormalizarMatricula(string texto)
+    // Avanzado 05 · Se conserva como REFERENCIA para el benchmark: por cada llamada crea un Match, su colección
+    // de grupos, dos strings intermedios (Value) y otro de ToUpperInvariant, además del resultado.
+    public static string? NormalizarMatriculaConRegex(string texto)
     {
         Match m = Matricula().Match(texto);
         return m.Success
             ? $"{m.Groups["numero"].Value} {m.Groups["letras"].Value.ToUpperInvariant()}"
             : null;
+    }
+
+    // ------------------------------------------------------------------------
+    // Avanzado 05 · Rendimiento: la misma normalización sin expresión regular y con UNA sola reserva de memoria.
+    //
+    // Matricula.TryParse la llama cada vez que se busca un vehículo en el repositorio (clave del diccionario),
+    // así que está en el camino caliente. El benchmark (benchmarks/AutoShop.Benchmarks) mide las dos versiones.
+    //   - ReadOnlySpan<char>: una "vista" sobre el texto; recortar o indexar no copia nada.
+    //   - SearchValues<char>: conjunto de caracteres precalculado (vectorizado) para preguntar "¿está en el conjunto?".
+    //   - string.Create: reserva el string final de 8 caracteres y lo rellena en su sitio, sin intermedios.
+    //
+    // Al medir también se encontró una diferencia: con IgnoreCase + CultureInvariant, la regex acepta el
+    // signo Kelvin 'K' (U+212A) como si fuera una K. La versión con spans solo acepta letras ASCII.
+    // ------------------------------------------------------------------------
+    private static readonly SearchValues<char> Consonantes = SearchValues.Create("BCDFGHJKLMNPRSTVWXYZbcdfghjklmnprstvwxyz");
+
+    public static string? NormalizarMatricula(string texto)
+    {
+        ArgumentNullException.ThrowIfNull(texto);
+        ReadOnlySpan<char> s = texto;
+
+        // 4 cifras + (opcionalmente ' ' o '-') + 3 letras: 7 u 8 caracteres.
+        if (s.Length == 8)
+        {
+            if (s[4] is not (' ' or '-'))
+            {
+                return null;
+            }
+        }
+        else if (s.Length != 7)
+        {
+            return null;
+        }
+
+        ReadOnlySpan<char> numero = s[..4];
+        ReadOnlySpan<char> letras = s[^3..];
+        if (numero.ContainsAnyExceptInRange('0', '9') || letras.ContainsAnyExcept(Consonantes))
+        {
+            return null;
+        }
+
+        // El texto original se pasa como ESTADO y la lambda es static: no hay closure ni substrings que reservar.
+        // (Pasar texto[..4] y texto[^3..] como estado crearía dos strings más: justo lo que se quiere evitar.)
+        return string.Create(8, texto, static (destino, original) =>
+        {
+            original.AsSpan(0, 4).CopyTo(destino);
+            destino[4] = ' ';
+            original.AsSpan(original.Length - 3).ToUpperInvariant(destino[5..]);
+        });
     }
 
     // Replace con sustitución: $2 es el segundo grupo (las letras). Las cifras se tapan.

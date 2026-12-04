@@ -37,6 +37,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 4. [Covarianza y contravarianza](#4-covarianza-y-contravarianza)
 
+5. [Rendimiento](#5-rendimiento)
+
 ---
 
 ## 1. Delegados
@@ -133,5 +135,37 @@ Matiz respecto al artículo: los arrays son covariantes desde antes de los gené
 | `in`/`out` en una clase | CS1960 |
 | `IRevision<Moto>` asignado a `IRevision<VehiculoMotorizado>` | CS0029 |
 | `List<int>` como `IEnumerable<object>` | CS0266 |
+
+---
+
+## 5. Rendimiento
+
+Primero se mide, después se optimiza el camino caliente y se comprueba con tests que la versión rápida hace lo mismo. Aquí se optimizan dos piezas que se ejecutan en cada búsqueda e inspección: normalizar una matrícula (clave del repositorio) y recorrer las reglas del `Inspector`.
+
+```bash
+dotnet run -c Release --project benchmarks/AutoShop.Benchmarks -- --filter '*'
+```
+
+Demostración en [Avanzado05Rendimiento.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado05Rendimiento.cs) · benchmarks en [benchmarks/AutoShop.Benchmarks](benchmarks/AutoShop.Benchmarks/) · pruebas en [RendimientoTests.cs](tests/AutoShop.Tests/Avanzado/RendimientoTests.cs).
+
+| Dónde | Antes | Después |
+|---|---|---|
+| `Patrones.NormalizarMatricula` | `Regex.Match` + grupos + `ToUpperInvariant` | `ReadOnlySpan<char>`, `SearchValues<char>` y `string.Create` con estado y lambda `static` |
+| `Inspector.Revisar` / `TotalReglas` | `GetInvocationList()` (un array nuevo) + `Cast<T>()` | `Delegate.EnumerateInvocationList` (.NET 9, enumerador struct) |
+
+Resultados en un Apple M2, .NET 11, BenchmarkDotNet 0.15.8 (`ShortRun`, en proceso):
+
+| Benchmark | Media | Memoria por operación |
+|---|---:|---:|
+| Matrícula válida con regex | 141,0 ns | 640 B |
+| Matrícula válida con spans | 12,6 ns | 40 B (solo el resultado) |
+| Matrícula inválida con regex | 13,8 ns | 0 B |
+| Matrícula inválida con spans | 3,3 ns | 0 B |
+| Reglas con `GetInvocationList` | 79,7 ns | 224 B |
+| Reglas con `EnumerateInvocationList` | 58,0 ns | 96 B (la lista de defectos) |
+
+Medir también encontró una diferencia de comportamiento: con `IgnoreCase | CultureInvariant` la regex acepta el signo Kelvin `K` (U+212A) como una K; la versión con spans solo acepta ASCII, y un test lo deja documentado.
+
+Notas: BenchmarkDotNet 0.15.8 todavía no reconoce `net11.0` para generar su proyecto aparte, por eso [Program.cs](benchmarks/AutoShop.Benchmarks/Program.cs) usa el toolchain en proceso. `Stopwatch` (paso 1 de la demostración) sirve para una idea aproximada: no calienta el JIT, no repite hasta estabilizar y no mide memoria.
 
 ---

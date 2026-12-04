@@ -10,7 +10,7 @@ namespace AutoShop.Store.Inspeccion;
 //
 // La trampa de los multicast CON valor de retorno: _reglas(vehiculo) ejecuta TODOS los métodos, en orden,
 // pero devuelve SOLO lo que devolvió el último. Los defectos de los demás se perderían. Para recoger
-// todos los resultados se recorre GetInvocationList() y se invoca cada delegado por separado.
+// todos los resultados se recorre la lista de invocación y se invoca cada delegado por separado.
 public sealed class Inspector
 {
     private ReglaInspeccion? _reglas;   // null = sin reglas (un delegado vacío no existe: es null)
@@ -28,7 +28,20 @@ public sealed class Inspector
         }
     }
 
-    public int TotalReglas => _reglas?.GetInvocationList().Length ?? 0;
+    // Avanzado 05 · GetInvocationList() crea un ARRAY nuevo en cada llamada. Para contar o recorrer basta con
+    // Delegate.EnumerateInvocationList (.NET 9): un enumerador struct que recorre la lista interna sin copiarla.
+    public int TotalReglas
+    {
+        get
+        {
+            int total = 0;
+            foreach (ReglaInspeccion _ in Delegate.EnumerateInvocationList(_reglas))
+            {
+                total++;
+            }
+            return total;
+        }
+    }
 
     public void Agregar(ReglaInspeccion regla)
     {
@@ -56,7 +69,30 @@ public sealed class Inspector
         }
 
         List<string> defectos = [];
-        foreach (ReglaInspeccion regla in _reglas.GetInvocationList().Cast<ReglaInspeccion>())
+        foreach (ReglaInspeccion regla in Delegate.EnumerateInvocationList(_reglas))   // sin array ni Cast<T>()
+        {
+            if (regla(vehiculo) is { } defecto)
+            {
+                defectos.Add(defecto);
+            }
+        }
+
+        return defectos;
+    }
+}
+
+// Avanzado 05 · Versión original de Revisar, conservada para el benchmark: GetInvocationList() + Cast<T>().
+public static class InspectorOriginal
+{
+    public static IReadOnlyList<string> Revisar(ReglaInspeccion? reglas, VehiculoMotorizado vehiculo)
+    {
+        if (reglas is null)
+        {
+            return [];
+        }
+
+        List<string> defectos = [];
+        foreach (ReglaInspeccion regla in reglas.GetInvocationList().Cast<ReglaInspeccion>())
         {
             if (regla(vehiculo) is { } defecto)
             {

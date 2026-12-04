@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Avanzado 05 · Medir rendimiento con BenchmarkDotNet. Se ejecuta SIEMPRE en Release.
+       El comando está en el README (un comentario XML no admite dos guiones seguidos). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- BenchmarkDotNet genera y compila código; sus avisos no deben romper la medición. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AutoShop.Store\AutoShop.Store.csproj" />
+  </ItemGroup>
+
+</Project>
