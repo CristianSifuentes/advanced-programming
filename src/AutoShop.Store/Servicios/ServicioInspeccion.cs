@@ -1,3 +1,4 @@
+using AutoShop.Store.Eventos;
 using AutoShop.Store.Inspeccion;
 
 namespace AutoShop.Store;
@@ -57,6 +58,10 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
     private readonly IRepositorioVehiculos _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
     private readonly INotificador _notificador = notificador ?? throw new ArgumentNullException(nameof(notificador));
     private readonly TimeProvider _reloj = reloj ?? throw new ArgumentNullException(nameof(reloj));
+
+    // Avanzado 02 · Evento: cada inspección terminada se publica. Estadísticas, auditoría o una pantalla
+    // se enteran suscribiéndose; el servicio no tiene que conocerlos (bajo acoplamiento).
+    public event EventHandler<InspeccionCompletadaEventArgs>? InspeccionCompletada;
 
     public InformeInspeccion Inspeccionar(string matriculaEntrada, IReadOnlyList<string> defectos, string emailDueno)
     {
@@ -124,6 +129,8 @@ public sealed class ServicioInspeccion(IRepositorioVehiculos repositorio, INotif
             vehiculo.Propietario?.AvisosRecibidos += 1;
         }
 
-        return new InformeInspeccion(matricula, aprobado, ahora, limite, defectos);
+        InformeInspeccion informe = new(matricula, aprobado, ahora, limite, defectos);
+        InspeccionCompletada?.Invoke(this, new InspeccionCompletadaEventArgs(informe));
+        return informe;
     }
 }
