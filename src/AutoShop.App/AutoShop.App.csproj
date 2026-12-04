@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+
+
+  <PropertyGroup>
+    <AssemblyName>cuerpo</AssemblyName> 
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
+  </ItemGroup>
+
+</Project>
