@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InspeccionDesfavorable" xml:space="preserve">
+    <value>{0} {1} ({2}) no ha superado la inspección: {3}. Plazo para repararlo: {4:dd/MM/yyyy}.</value>
+    <comment>{0} marca, {1} modelo, {2} matrícula, {3} defectos, {4} fecha límite</comment>
+  </data>
+  <data name="CampanasPendientes" xml:space="preserve">
+    <value>Su {0} {1} tiene {2} campaña(s) de revisión: {3}. Pida cita en el taller.</value>
+    <comment>{0} marca, {1} modelo, {2} número de campañas, {3} lista</comment>
+  </data>
+  <data name="PresupuestoTotal" xml:space="preserve">
+    <value>Total del presupuesto para {0}: {1}</value>
+    <comment>{0} vehículo, {1} importe</comment>
+  </data>
+  <data name="Saludo" xml:space="preserve">
+    <value>Hola, {0}</value>
+    <comment>{0} nombre del cliente</comment>
+  </data>
+</root>

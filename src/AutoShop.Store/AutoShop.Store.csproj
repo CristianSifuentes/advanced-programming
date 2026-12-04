@@ -1,5 +1,19 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
  <ItemGroup>
    <InternalsVisibleTo Include="AutoShop.Tests" />
+  </ItemGroup>
+
+  <!--
+    Avanzado 14 · Recursos localizados. Mensajes.resx es el idioma NEUTRO (español: va dentro de AutoShop.Store.dll);
+    Mensajes.en.resx y Mensajes.pt.resx se compilan en ensamblados SATÉLITE (en/AutoShop.Store.resources.dll...).
+    MSBuild genera la clase Mensajes con una propiedad por texto (en obj/, sin un .Designer.cs en el repositorio).
+  -->
+  <ItemGroup>
+    <EmbeddedResource Update="Textos\Mensajes.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)Mensajes.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>AutoShop.Store.Textos</StronglyTypedNamespace>
+      <StronglyTypedClassName>Mensajes</StronglyTypedClassName>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>
