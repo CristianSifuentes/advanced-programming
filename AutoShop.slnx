@@ -8,6 +8,7 @@
     <Project Path="benchmarks/AutoShop.Benchmarks/AutoShop.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AutoShop.IntegrationTests/AutoShop.IntegrationTests.csproj" />
     <Project Path="tests/AutoShop.Tests/AutoShop.Tests.csproj" />
   </Folder>
 </Solution>

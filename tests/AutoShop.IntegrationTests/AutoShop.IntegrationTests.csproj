@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Avanzado 10 · Tests de integración. Proyecto APARTE de AutoShop.Tests:
+      - los unitarios se ejecutan en milisegundos y sin nada instalado;
+      - estos arrancan MySQL en Docker (Testcontainers) y tardan segundos.
+    Así se pueden lanzar por separado (dotnet test tests/AutoShop.Tests) y en CI en pasos distintos.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AutoShop.Store\AutoShop.Store.csproj" />
+    <ProjectReference Include="..\..\src\AutoShop.Data\AutoShop.Data.csproj" />
+  </ItemGroup>
+
+  <!-- El MISMO esquema que usa docker-compose.yml: si el SQL de producción cambia, estos tests lo notan. -->
+  <ItemGroup>
+    <None Include="..\..\database\schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
