@@ -29,8 +29,8 @@ public sealed class ColaTaller(int plazasDeEspera)
     //
     // 'event' delante de un delegado restringe lo que se puede hacer DESDE FUERA de la clase:
     //   cola.VehiculoLlegado += manejador;   ✅     cola.VehiculoLlegado -= manejador;   ✅
-    //   cola.VehiculoLlegado = null;         ❌ CS0070 (borraría a todos los demás suscriptores)
-    //   cola.VehiculoLlegado(cola, args);    ❌ CS0070 (solo la cola decide cuándo ha pasado algo)
+    //   cola.VehiculoLlegado = null;         ❌ CS0079 (borraría a todos los demás suscriptores)
+    //   cola.VehiculoLlegado(cola, args);    ❌ CS0079 (solo la cola decide cuándo ha pasado algo)
     // Con un campo público 'public EventHandler<...>? VehiculoLlegado;' las dos últimas compilarían.
     // ------------------------------------------------------------------------
     public event EventHandler<VehiculoEnColaEventArgs>? VehiculoLlegado;
