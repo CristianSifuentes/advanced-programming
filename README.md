@@ -22,9 +22,11 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | Carpeta | Contenido |
 |---|---|
 | [src/AutoShop.Store/](src/AutoShop.Store/) | Biblioteca del dominio: vehículos, piezas, clientes y el taller |
+| [src/AutoShop.Data/](src/AutoShop.Data/) | Acceso a datos con MySQL (lección 6); esquema en [database/](database/) |
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
 | [tests/AutoShop.Tests/](tests/AutoShop.Tests/) | Pruebas unitarias xUnit + Moq |
+| [benchmarks/AutoShop.Benchmarks/](benchmarks/AutoShop.Benchmarks/) | Mediciones con BenchmarkDotNet (lección 5) |
 | `Directory.Build.props` / `.targets` / `Directory.Packages.props` | Configuración común y versiones centralizadas de NuGet |
 
 ## Contenido
@@ -38,6 +40,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 4. [Covarianza y contravarianza](#4-covarianza-y-contravarianza)
 
 5. [Rendimiento](#5-rendimiento)
+
+6. [Base de datos MySQL](#6-base-de-datos-mysql)
 
 ---
 
@@ -167,5 +171,29 @@ Resultados en un Apple M2, .NET 11, BenchmarkDotNet 0.15.8 (`ShortRun`, en proce
 Medir también encontró una diferencia de comportamiento: con `IgnoreCase | CultureInvariant` la regex acepta el signo Kelvin `K` (U+212A) como una K; la versión con spans solo acepta ASCII, y un test lo deja documentado.
 
 Notas: BenchmarkDotNet 0.15.8 todavía no reconoce `net11.0` para generar su proyecto aparte, por eso [Program.cs](benchmarks/AutoShop.Benchmarks/Program.cs) usa el toolchain en proceso. `Stopwatch` (paso 1 de la demostración) sirve para una idea aproximada: no calienta el JIT, no repite hasta estabilizar y no mide memoria.
+
+---
+
+## 6. Base de datos MySQL
+
+El repositorio de vehículos deja de vivir solo en memoria. Un proyecto nuevo, [AutoShop.Data](src/AutoShop.Data/), implementa la misma `IRepositorioVehiculos` sobre MySQL con ADO.NET: `ServicioInspeccion` no cambia ni una línea.
+
+```bash
+docker compose up -d
+export AUTOSHOP_MYSQL="Server=localhost;Port=3306;Database=autoshop;User ID=autoshop;Password=autoshop-dev"
+dotnet run --project src/AutoShop.App -- 6
+```
+
+Demostración en [Avanzado06MySql.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado06MySql.cs) (sin la variable de entorno se salta) · pruebas en [MapeadorVehiculosTests.cs](tests/AutoShop.Tests/Avanzado/MapeadorVehiculosTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [database/schema.sql](database/schema.sql) | `clientes`, `vehiculos` (una tabla para toda la jerarquía, con columna `tipo`) e `inspecciones` |
+| [docker-compose.yml](docker-compose.yml) | MySQL 8.4 que carga el esquema al arrancar (credenciales solo de desarrollo) |
+| [FilaVehiculo.cs](src/AutoShop.Data/FilaVehiculo.cs) | Fila ↔ dominio; el camión recupera su carga con `Cargar`, así que una fila imposible no crea un objeto imposible |
+| [RepositorioVehiculosMySql.cs](src/AutoShop.Data/RepositorioVehiculosMySql.cs) | Conexión por operación (pool), comandos con parámetros, `MySqlDataReader` por posición, transacción en `Registrar`, fechas en UTC |
+| Paso 3 de la demostración | Inyección SQL: concatenando, `x' OR '1'='1` devuelve todas las filas; con parámetro, ninguna |
+
+Matices respecto al artículo: se usa **MySqlConnector** en lugar de MySql.Data (asíncrono de verdad, licencia MIT, el que usan Pomelo y Testcontainers); no se guarda una conexión abierta en un campo; y la cadena de conexión no está en el código. Los métodos todavía son síncronos: la lección 7 los convierte.
 
 ---
