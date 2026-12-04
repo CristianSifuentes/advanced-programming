@@ -3,6 +3,9 @@
     <Project Path="src/AutoShop.App/AutoShop.App.csproj" />
     <Project Path="src/AutoShop.Store/AutoShop.Store.csproj" />
   </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/AutoShop.Benchmarks/AutoShop.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AutoShop.Tests/AutoShop.Tests.csproj" />
   </Folder>
