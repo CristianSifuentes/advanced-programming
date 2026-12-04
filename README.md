@@ -31,6 +31,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 1. [Delegados](#1-delegados)
 
+2. [Eventos](#2-eventos)
+
 ---
 
 ## 1. Delegados
@@ -55,5 +57,29 @@ Matices respecto al artículo: un delegado no es un "puntero a función" sino un
 | `Func<…>` asignado a `ReglaInspeccion` | CS0029 |
 | Method group a un tipo que no es delegado | CS0428 |
 | Pasar el resultado de la llamada en vez del método | CS0149 |
+
+---
+
+## 2. Eventos
+
+Un evento es un delegado con una restricción: desde fuera de la clase solo se puede hacer `+=` y `-=`. Así la `ColaTaller` avisa de cada llegada o atención sin conocer a quien escucha (la pantalla de turnos, un SMS…), y nadie puede borrar a los demás suscriptores ni lanzar el evento por ella.
+
+Demostración en [Avanzado02Eventos.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado02Eventos.cs) · pruebas en [EventosTests.cs](tests/AutoShop.Tests/Avanzado/EventosTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| `ColaTaller.VehiculoLlegado` / `VehiculoAtendido` | Eventos `EventHandler<TArgs>` lanzados con `?.Invoke` después de cambiar el estado |
+| `ColaTaller.ColaLlena` | Accesores `add` / `remove` propios: el mismo manejador no se suscribe dos veces |
+| `ServicioInspeccion.InspeccionCompletada` | Publica cada `InformeInspeccion` |
+| [EventosTaller.cs](src/AutoShop.Store/Eventos/EventosTaller.cs) | Los `EventArgs` del taller, inmutables |
+| [PanelTurnos.cs](src/AutoShop.Store/Eventos/PanelTurnos.cs) | Suscriptores; el panel se desuscribe en `Dispose` para no quedar retenido por la cola |
+
+Matices respecto al artículo: se usa `EventHandler<TArgs>` en lugar de un delegado propio por evento; los manejadores se ejecutan de forma síncrona y en orden, y si uno lanza una excepción los siguientes no se ejecutan; una lambda no se puede desuscribir si no se guardó en una variable; y el editor mantiene vivos a sus suscriptores hasta que se desuscriben.
+
+| Regla | Error |
+|---|---|
+| Asignar (`=`) o invocar un evento desde fuera | CS0079 |
+| Invocar un evento con `add`/`remove` propios, incluso dentro de la clase | CS0079 |
+| Lambda con un solo parámetro para un `EventHandler<T>` | CS1593 |
 
 ---

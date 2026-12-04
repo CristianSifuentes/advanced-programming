@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AutoShop.Store.Eventos;
 
 namespace AutoShop.Store;
 
@@ -20,6 +21,49 @@ public sealed class ColaTaller(int plazasDeEspera)
     // Usar un parámetro solo en inicializadores no lo "captura": no se guarda en ningún campo oculto.
     private readonly Queue<VehiculoMotorizado> _espera = new(plazasDeEspera);
 
+    // ------------------------------------------------------------------------
+    // Avanzado 02 · EVENTOS: la cola AVISA de lo que pasa y no sabe quién escucha.
+    // Antes, quien quisiera enterarse de una llegada tenía que preguntar (EnEspera, VerCola) o la cola tendría
+    // que conocer a todos los interesados (la pantalla de turnos, el avisador por SMS...). Ahora cada interesado
+    // se SUSCRIBE con += y la cola solo dispara el evento.
+    //
+    // 'event' delante de un delegado restringe lo que se puede hacer DESDE FUERA de la clase:
+    //   cola.VehiculoLlegado += manejador;   ✅     cola.VehiculoLlegado -= manejador;   ✅
+    //   cola.VehiculoLlegado = null;         ❌ CS0079 (borraría a todos los demás suscriptores)
+    //   cola.VehiculoLlegado(cola, args);    ❌ CS0079 (solo la cola decide cuándo ha pasado algo)
+    // Con un campo público 'public EventHandler<...>? VehiculoLlegado;' las dos últimas compilarían.
+    // ------------------------------------------------------------------------
+    public event EventHandler<VehiculoEnColaEventArgs>? VehiculoLlegado;
+
+    public event EventHandler<VehiculoEnColaEventArgs>? VehiculoAtendido;
+
+    // Evento con accesores PROPIOS (add / remove), como una propiedad con get / set.
+    // Un evento normal ("field-like") ya hace += de forma segura entre hilos; aquí se escribe a mano para
+    // añadir una regla: el mismo manejador no se suscribe dos veces (con un evento normal se ejecutaría dos veces).
+    private EventHandler<ColaLlenaEventArgs>? _colaLlena;
+    private readonly Lock _candadoColaLlena = new();
+
+    public event EventHandler<ColaLlenaEventArgs>? ColaLlena
+    {
+        add
+        {
+            lock (_candadoColaLlena)
+            {
+                if (value is not null && _colaLlena?.GetInvocationList().Contains(value) != true)
+                {
+                    _colaLlena += value;
+                }
+            }
+        }
+        remove
+        {
+            lock (_candadoColaLlena)
+            {
+                _colaLlena -= value;
+            }
+        }
+    }
+
     public int EnEspera => _espera.Count;
 
     public bool HayCola => _espera.Count > 0;
@@ -30,6 +74,7 @@ public sealed class ColaTaller(int plazasDeEspera)
         ArgumentNullException.ThrowIfNull(vehiculo);
         if (_espera.Count >= PlazasDeEspera)
         {
+            _colaLlena?.Invoke(this, new ColaLlenaEventArgs(vehiculo, PlazasDeEspera));
             return Resultado<int>.Error($"No caben más vehículos en espera ({PlazasDeEspera}).");
         }
 
@@ -40,6 +85,11 @@ public sealed class ColaTaller(int plazasDeEspera)
         }
 
         _espera.Enqueue(vehiculo);
+
+        // ?.Invoke: si nadie se ha suscrito, el evento es null y no se llama a nada.
+        // Además lee el delegado UNA vez: si otro hilo se desuscribe justo entre la comprobación y la llamada,
+        // no hay NullReferenceException (antes de C# 6 había que copiarlo a mano en una variable local).
+        VehiculoLlegado?.Invoke(this, new VehiculoEnColaEventArgs(vehiculo, _espera.Count));
         return _espera.Count;   // posición en la cola (conversión implícita a Resultado<int>, lección 22)
     }
 
@@ -55,6 +105,7 @@ public sealed class ColaTaller(int plazasDeEspera)
         }
 
         atendido.Inspeccionar();
+        VehiculoAtendido?.Invoke(this, new VehiculoEnColaEventArgs(atendido, 0));
         return true;
     }
 
