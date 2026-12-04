@@ -18,6 +18,7 @@ public static class CursoAvanzado
     [
         (1, "Delegados", Avanzado01Delegados.EjecutarAsync),
         (2, "Eventos", Avanzado02Eventos.EjecutarAsync),
+        (3, "Expresiones lambda", Avanzado03Lambdas.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
