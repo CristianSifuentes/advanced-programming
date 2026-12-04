@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Avanzado 15 · La API web del taller con SignalR. Por fin el taller "vive" en un servidor: varias pantallas y
+    clientes conectados a la vez reciben los cambios al momento (la sala de espera, el móvil del propietario...).
+    SignalR viene incluido en ASP.NET Core: el servidor no necesita ningún paquete NuGet.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
+  </ItemGroup>
+
+</Project>
