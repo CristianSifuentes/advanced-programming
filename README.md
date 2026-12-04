@@ -13,6 +13,7 @@ dotnet run --project src/AutoShop.App
 ```
 
 - `dotnet run` ejecuta las lecciones del curso avanzado en orden. Para una sola: `dotnet run --project src/AutoShop.App -- 7` (se pueden pasar varios números). Con `-- intermedio` se ejecutan las demostraciones del curso intermedio.
+- `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`.
 - El proyecto compila con `Nullable` y `TreatWarningsAsErrors`: un aviso es un error.
 
 ## Ramas
@@ -26,6 +27,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
 | [tests/AutoShop.Tests/](tests/AutoShop.Tests/) | Pruebas unitarias xUnit + Moq |
+| [tests/AutoShop.IntegrationTests/](tests/AutoShop.IntegrationTests/) | Pruebas de integración con MySQL en Docker (Testcontainers, lección 10) |
 | [benchmarks/AutoShop.Benchmarks/](benchmarks/AutoShop.Benchmarks/) | Mediciones con BenchmarkDotNet (lección 5) |
 | `Directory.Build.props` / `.targets` / `Directory.Packages.props` | Configuración común y versiones centralizadas de NuGet |
 
@@ -48,6 +50,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 8. [Inmutabilidad](#8-inmutabilidad)
 
 9. [Patrón Result](#9-patrón-result)
+
+10. [Tests de integración](#10-tests-de-integración)
 
 ---
 
@@ -271,5 +275,32 @@ Matices respecto al artículo: no sustituye a todas las excepciones (Result para
 |---|---|
 | `Map` con una función que devuelve otro `Resultado` | CS0029 |
 | Leer `.Value` (no existe: se usa `Match` o `Exito` + `Valor`) | CS1061 |
+
+---
+
+## 10. Tests de integración
+
+Hasta aquí, `RepositorioVehiculosMySql` solo se probaba por partes: la conversión fila ↔ objeto sin base de datos. Lo que depende de MySQL de verdad (el SQL, los tipos de columna, las claves ajenas, la transacción) no lo comprobaba nadie. Ahora hay un proyecto de tests aparte que arranca **MySQL 8.4 en Docker con Testcontainers**, le aplica el mismo `database/schema.sql` que `docker-compose.yml` y prueba el repositorio y el servicio de inspección contra él.
+
+Demostración en [Avanzado10TestsIntegracion.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado10TestsIntegracion.cs) · pruebas en [tests/AutoShop.IntegrationTests/](tests/AutoShop.IntegrationTests/).
+
+| Dónde | Qué muestra |
+|---|---|
+| [BaseDeDatosMySql.cs](tests/AutoShop.IntegrationTests/BaseDeDatosMySql.cs) | El contenedor (imagen fijada, puerto aleatorio, se borra solo), un contenedor por ejecución (`ICollectionFixture`) y tablas vacías antes de cada test |
+| [RepositorioVehiculosMySqlTests.cs](tests/AutoShop.IntegrationTests/RepositorioVehiculosMySqlTests.cs) | Ida y vuelta de los tres tipos, *upsert*, rollback de la transacción, clave ajena, fechas UTC con microsegundos, cancelación |
+| [ServicioInspeccionMySqlTests.cs](tests/AutoShop.IntegrationTests/ServicioInspeccionMySqlTests.cs) | El servicio de extremo a extremo, también con inspecciones en paralelo sobre el pool de conexiones |
+| `RepositorioVehiculosMySql.LeerDecimal` | El fallo que encontraron al primer intento: `DECIMAL(6, 1)` devuelve `250.0m`, igual a `250m` pero se imprime "250.0 km/h" |
+
+```bash
+dotnet test tests/AutoShop.IntegrationTests          # solo hace falta Docker arrancado
+dotnet test --filter Categoria!=Integracion          # todo lo demás, sin Docker
+```
+
+Matices respecto al artículo: en lugar de levantar la base de datos con `docker compose` antes de lanzar los tests, el propio test la arranca y la destruye, así es autosuficiente en local y en CI. La imagen va fijada a una versión (con `latest` un test podría romperse sin que cambie nada del código). Y los tests de integración no sustituyen a los unitarios: son más lentos y, cuando fallan, dicen menos de dónde está el problema (la lección 21 vuelve sobre cuándo compensan).
+
+| Regla | Error |
+|---|---|
+| Pedir `BaseDeDatosMySql` en el constructor sin `[Collection]` ni `IClassFixture` | xUnit1041 (analizador) |
+| Ejecutar con Docker parado | `DockerUnavailableException` |
 
 ---
