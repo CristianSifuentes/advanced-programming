@@ -35,6 +35,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 3. [Expresiones lambda](#3-expresiones-lambda)
 
+4. [Covarianza y contravarianza](#4-covarianza-y-contravarianza)
+
 ---
 
 ## 1. Delegados
@@ -107,5 +109,29 @@ Matices respecto al artículo: las lambdas no son parte de LINQ (LINQ las usa); 
 | `var` con una lambda sin tipos en los parámetros | CS8917 |
 | Lambda de bloque como `Expression<…>` | CS0834 |
 | `break` dentro de una lambda para salir del bucle de fuera | CS1632 |
+
+---
+
+## 4. Covarianza y contravarianza
+
+Si `Moto` es un `VehiculoMotorizado`, ¿un `X<Moto>` es un `X<VehiculoMotorizado>`? Con `out T` (covarianza) sí, porque `T` solo sale; con `in T` (contravarianza) es al revés: `X<VehiculoMotorizado>` sirve como `X<Moto>`, porque `T` solo entra. Solo interfaces y delegados genéricos pueden ser variantes, y solo con tipos por referencia.
+
+Demostración en [Avanzado04Varianza.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado04Varianza.cs) · pruebas en [VarianzaTests.cs](tests/AutoShop.Tests/Avanzado/VarianzaTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| `IGarajeLectura<out T>` (curso intermedio) | Un garaje de motos se lee como garaje de vehículos |
+| [Revision.cs](src/AutoShop.Store/Inspeccion/Revision.cs) | `IRevision<in T>`: `RevisionGeneral` (de vehículos) sirve para un `Garaje<Moto>`; `ComparadorPorPotencia` ordena una `List<Moto>` |
+| `Garaje<T>.RevisarTodos(IRevision<T>)` | Acepta revisiones del tipo exacto o de un tipo base |
+| Pasos 3 a 5 | `Func<out T>` y `Action<in T>`, varianza de method groups, la covarianza **insegura** de los arrays (`ArrayTypeMismatchException`) y los retornos covariantes de C# 9 |
+
+Matiz respecto al artículo: los arrays son covariantes desde antes de los genéricos y lo comprueban en ejecución; `List<T>` es invariante porque tiene `Add`, pero `IReadOnlyList<out T>` no.
+
+| Regla | Error |
+|---|---|
+| `in T` usado como retorno, o `out T` como parámetro | CS1961 |
+| `in`/`out` en una clase | CS1960 |
+| `IRevision<Moto>` asignado a `IRevision<VehiculoMotorizado>` | CS0029 |
+| `List<int>` como `IEnumerable<object>` | CS0266 |
 
 ---
