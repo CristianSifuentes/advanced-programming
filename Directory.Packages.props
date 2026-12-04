@@ -27,6 +27,11 @@
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
   </ItemGroup>
 
+  <!-- Avanzado 06 · Base de datos. -->
+  <ItemGroup Label="Data">
+    <PackageVersion Include="MySqlConnector" Version="3.0.0" />
+  </ItemGroup>
+
   <!-- Avanzado 05 · Medición de rendimiento. -->
   <ItemGroup Label="Benchmarks">
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
