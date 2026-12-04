@@ -4,6 +4,12 @@
   </ItemGroup>
 
   <!--
+    Avanzado 17 · ILogger sin ningún paquete: desde .NET 11, Microsoft.Extensions.Logging.Abstractions (y las
+    abstracciones de DependencyInjection, Options, Configuration...) vienen en el framework base. Referenciar el
+    paquete da NU1510 ("está disponible automáticamente"). El dominio sigue dependiendo solo de la ABSTRACCIÓN.
+  -->
+
+  <!--
     Avanzado 14 · Recursos localizados. Mensajes.resx es el idioma NEUTRO (español: va dentro de AutoShop.Store.dll);
     Mensajes.en.resx y Mensajes.pt.resx se compilan en ensamblados SATÉLITE (en/AutoShop.Store.resources.dll...).
     MSBuild genera la clase Mensajes con una propiedad por texto (en obj/, sin un .Designer.cs en el repositorio).

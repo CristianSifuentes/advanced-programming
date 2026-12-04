@@ -68,6 +68,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 16. [Comparar objetos](#16-comparar-objetos)
 
+17. [Logs](#17-logs)
+
 ---
 
 ## 1. Delegados
@@ -467,5 +469,28 @@ Matices respecto al artículo: un record no compara el contenido de sus coleccio
 | `Equals(R?)` a mano en un record sin `GetHashCode` | CS8851 |
 | `Equals(R?)` no virtual en un record heredable | CS8872 |
 | Escribir `Equals(object)` en un record | CS0111 |
+
+---
+
+## 17. Logs
+
+El servicio de inspección **registra** lo que hace con `ILogger`: con nivel, categoría, un `EventId` estable y, sobre todo, **propiedades** (`Matricula`, `Aprobado`...) que un sistema de logs puede buscar. Los eventos se declaran con `[LoggerMessage]` (código generado al compilar, sin coste si el nivel está desactivado), cada inspección abre un ámbito con su matrícula, el email se enmascara y la API configura los niveles por categoría en `appsettings.json` y escribe JSON fuera de desarrollo.
+
+Demostración en [Avanzado17Logs.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado17Logs.cs) · pruebas en [LogsTests.cs](tests/AutoShop.Tests/Avanzado/LogsTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [RegistroTaller.cs](src/AutoShop.Store/Registro/RegistroTaller.cs) | `[LoggerMessage]` con niveles y `EventId`, ámbito con `LoggerMessage.DefineScope`, `Enmascarar` para no registrar datos personales |
+| `ServicioInspeccion` | `ILogger<ServicioInspeccion>?` opcional (por defecto `NullLogger`: nada de lo anterior cambia); el raíl de error del patrón Result también deja rastro |
+| [appsettings.json](src/AutoShop.Api/appsettings.json) / `ApiTaller` | Niveles por prefijo de categoría (`AutoShop`, `Microsoft.AspNetCore`) y `AddJsonConsole` fuera de Development |
+| `LogsTests` | `FakeLogger`: nivel, `EventId`, mensaje, propiedades estructuradas y ámbitos, y que el email no aparezca entero |
+
+Matices respecto al artículo: plantilla, nunca interpolación (con `$"..."` la propiedad se pierde y el texto se formatea aunque el nivel esté desactivado; la demo lo cuenta). Desde .NET 11, `ILogger` viene en el framework base: el dominio no necesita ningún paquete (añadirlo da NU1510). Los `Console.WriteLine` de `Vehiculo.Inspeccionar()` son del curso intermedio (polimorfismo) y se quedan como estaban.
+
+| Regla | Error |
+|---|---|
+| Método `[LoggerMessage]` sin `partial` | CS0501 + LOGGEN006 |
+| Sin parámetro `ILogger` | LOGGEN004 |
+| La plantilla usa un nombre que no es ningún parámetro | LOGGEN010 |
 
 ---
