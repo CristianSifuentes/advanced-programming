@@ -497,4 +497,4 @@ Matices respecto al artículo: plantilla, nunca interpolación (con `$"..."` la 
 
 ## Asistencia de desarrollo
 
-Este proyecto se desarrolla con apoyo de Codex para explorar y documentar los conceptos avanzados de C# y .NET.
+Codex contribuye a la implementación y documentación de las lecciones; la dirección del proyecto y la revisión de los cambios corresponden al autor del repositorio.
