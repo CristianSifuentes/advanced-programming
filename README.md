@@ -494,3 +494,7 @@ Matices respecto al artículo: plantilla, nunca interpolación (con `$"..."` la 
 | La plantilla usa un nombre que no es ningún parámetro | LOGGEN010 |
 
 ---
+
+## Asistencia de desarrollo
+
+Este proyecto se desarrolla con apoyo de Codex para explorar y documentar los conceptos avanzados de C# y .NET.
