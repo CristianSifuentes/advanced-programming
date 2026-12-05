@@ -497,4 +497,4 @@ Matices respecto al artículo: plantilla, nunca interpolación (con `$"..."` la 
 
 ## Asistencia de desarrollo
 
-Codex contribuye a la implementación y documentación de las lecciones; la dirección del proyecto y la revisión de los cambios corresponden al autor del repositorio.
+Codex contribuye a la implementación y documentación de las lecciones; la dirección del proyecto y la revisión de los cambios corresponden al autor del repositorio. Los commits hechos desde Codex se atribuyen a la cuenta de bot del conector de GitHub.
