@@ -37,6 +37,7 @@ public static class CursoAvanzado
         (19, "Thread pool starvation", Avanzado19ThreadPoolStarvation.EjecutarAsync),
         (20, "var o tipo concreto", Avanzado20Var.EjecutarAsync),
         (21, "Utilidad de los tests de integración", Avanzado21UtilidadTestsIntegracion.EjecutarAsync),
+        (22, "ValueTask", Avanzado22ValueTask.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
