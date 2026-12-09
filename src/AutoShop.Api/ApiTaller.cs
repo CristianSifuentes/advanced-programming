@@ -77,6 +77,9 @@ public static class ApiTaller
         app.MapGet("/diagnostico/threadpool", async (CancellationToken cancelacion) =>
             TypedResults.Ok(await ThreadPoolDiagnostico.MedirAsync(cancelacion)));
 
+        // Avanzado 24: CPU, hilos y memoria del proceso. Comparando dos lecturas se ve si el servidor trabaja o espera.
+        app.MapGet("/diagnostico/proceso", () => TypedResults.Ok(InstantaneaProceso.Tomar()));
+
         // Avanzado 23 · Encolar en vez de esperar: 202 Accepted al momento; el resultado llega por SignalR.
         // Con la cola llena, 503 + Retry-After (contrapresión): mejor decir "ahora no" que acumular sin límite.
         app.MapPost("/inspecciones/{matricula}/cola", async Task<Results<Accepted<SolicitudAceptada>, NotFound<string>, StatusCodeHttpResult>> (
