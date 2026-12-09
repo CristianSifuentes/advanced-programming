@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Avanzado 18 · Una herramienta de línea de comandos para el mostrador del taller, publicada con NATIVE AOT:
+      dotnet publish src/AutoShop.Cli -c Release
+    produce UN ejecutable nativo (bin/Release/net11.0/<rid>/publish/autoshop) que no necesita .NET instalado,
+    arranca en milisegundos y ocupa unos pocos MB. A cambio: nada de generar código al ejecutar (dynamic,
+    Reflection.Emit), reflexión limitada a lo que el compilador puede ver, y un binario por sistema operativo.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>autoshop</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <!-- Recorte más agresivo y sin información de pila con nombres de fichero: binario más pequeño. -->
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
+    <ProjectReference Include="..\AutoShop.Externos\AutoShop.Externos.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoShop.Tests" />
+  </ItemGroup>
+
+</Project>
