@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Avanzado 18 · Native AOT: activa los analizadores de recorte y AOT en el cliente HTTP. Lo que no sea compatible se
+       avisa AL COMPILAR (aquí, error), no al publicar ni al ejecutar. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
 
   <!--
     Avanzado 13 · Servicios EXTERNOS por HTTP. Como AutoShop.Data con MySQL: el dominio define la interfaz

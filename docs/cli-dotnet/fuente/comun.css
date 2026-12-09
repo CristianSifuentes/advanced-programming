@@ -1,0 +1,88 @@
+/* Estilo compartido de la serie (árbol y cuaderno de dotnet). */
+  @page { size: 1080px 1350px; margin: 0; }
+  :root {
+    --papel: #ECE6DA;
+    --tinta: #151515;
+    --rojo: #CE4236;
+    --gris: #6E6A62;
+    --gris-claro: #A39E93;
+    --linea: #CFC8BA;
+    --tarjeta: #F7F4EE;
+    --verde: #3E9B57;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--papel); }
+  body { font-family: "Inter", sans-serif; color: var(--tinta);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pagina {
+    width: 1080px; height: 1350px; position: relative; overflow: hidden;
+    padding: 70px 96px 0 96px; page-break-after: always; break-after: page;
+    background-color: var(--papel);
+    z-index: 0;   /* contexto propio: el fondo de puntos (z-index -1) queda detrás del contenido */
+  }
+  .pagina:last-child { page-break-after: auto; break-after: auto; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .kanji { font-family: "Noto Sans JP", sans-serif; font-weight: 900; }
+  .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; }
+  .rojo { color: var(--rojo); }
+
+  /* cabecera y pie */
+  .cabecera { display: flex; justify-content: space-between; font-family: "JetBrains Mono", monospace;
+              font-size: 25px; letter-spacing: 2px; color: #55524C; }
+  .pie { position: absolute; left: 96px; right: 60px; bottom: 56px; display: flex;
+         align-items: center; justify-content: space-between; }
+  .marca { display: flex; align-items: center; gap: 20px; }
+  .marca svg { width: 58px; height: 50px; }
+  .marca .nombre { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 30px; letter-spacing: 1px; }
+  .marca .nombre b { color: var(--verde); font-weight: 600; }
+  .marca .lema { font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 7px; color: var(--gris); margin-top: 2px; }
+  .folio { font-family: "JetBrains Mono", monospace; font-size: 20px; color: var(--gris); letter-spacing: 2px; }
+  .folio .kanji { color: var(--rojo); font-size: 22px; margin-left: 6px; }
+  .comando-caja { border: 2px solid #CFC8BA; border-radius: 14px; background: #EFEAE1;
+                  padding: 18px 28px; font-family: "JetBrains Mono", monospace; font-size: 24px; }
+  .comando-caja .prompt { color: var(--rojo); margin-right: 14px; }
+
+  /* tipografía de contenido */
+  h1.grande { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400;
+              font-size: 96px; line-height: 0.98; letter-spacing: -1.5px; margin-top: 52px; }
+  .lead { font-size: 27px; line-height: 1.45; color: #3E3B36; margin-top: 26px; }
+  .lead b, p b { color: var(--tinta); }
+  p { font-size: 22px; line-height: 1.5; color: #3E3B36; }
+  code, .c { font-family: "JetBrains Mono", monospace; font-size: 0.86em; background: #E2DCD0;
+             padding: 1px 7px; border-radius: 4px; color: var(--tinta); }
+  .etiqueta { font-family: "JetBrains Mono", monospace; font-size: 17px; letter-spacing: 3px; color: var(--gris); text-transform: uppercase; }
+  .nota { font-family: "JetBrains Mono", monospace; font-size: 17px; color: var(--gris); line-height: 1.6; }
+
+  /* fichas de especie */
+  .especie-num { font-family: "Instrument Serif", serif; font-style: italic; font-size: 54px; color: var(--gris); margin-top: 40px; }
+  .especie-kanji { font-family: "Noto Sans JP", sans-serif; font-weight: 900; font-size: 170px; line-height: 1; margin-top: 6px; }
+  .regla { position: relative; height: 2px; background: var(--tinta); width: 480px; margin: 18px 0 10px; }
+  .regla::after { content: ""; position: absolute; right: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--rojo); }
+  .especie-nombre { font-family: "Instrument Serif", serif; font-style: italic; font-size: 84px; line-height: 1; }
+  .especie-sub { font-family: "JetBrains Mono", monospace; font-size: 21px; color: var(--gris); margin-top: 12px; letter-spacing: 1px; }
+  .ficha { display: grid; grid-template-columns: 175px 1fr; row-gap: 16px; margin-top: 34px; align-items: start; }
+  .ficha .k { font-family: "JetBrains Mono", monospace; font-size: 16px; letter-spacing: 3px; color: var(--gris); padding-top: 6px; }
+  .ficha .v { font-size: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { border: 2px solid var(--tinta); border-radius: 22px; padding: 5px 15px; font-family: "JetBrains Mono", monospace;
+          font-size: 18px; background: rgba(255,255,255,0.25); white-space: nowrap; }
+  .chip.r { border-color: var(--rojo); color: var(--rojo); }
+  h2 { font-weight: 800; font-size: 34px; letter-spacing: -0.5px; margin-top: 34px; }
+  h2 + p { margin-top: 10px; }
+  .codigo { margin-top: 24px; background: var(--tarjeta); border: 2px solid var(--tinta); border-left: 9px solid var(--tinta);
+            padding: 24px 30px; font-family: "JetBrains Mono", monospace; font-size: 19px; line-height: 1.65; white-space: pre; color: #222; }
+  .codigo .p { color: var(--rojo); }
+  .codigo .g { color: var(--gris-claro); }
+  .codigo b { font-weight: 600; }
+  .pie-codigo { margin-top: 12px; }
+
+  /* dibujo en la esquina de las fichas */
+  .dibujo { position: absolute; right: 96px; top: 120px; width: 400px; height: 420px; overflow: visible; }
+
+  /* tablas */
+  table { border-collapse: collapse; width: 100%; }
+  .tabla td, .tabla th { text-align: left; vertical-align: top; padding: 12px 10px; border-bottom: 1.5px dashed var(--linea); font-size: 20px; }
+  .tabla th { font-family: "JetBrains Mono", monospace; font-weight: 400; font-size: 15px; letter-spacing: 3px; color: var(--gris); text-transform: uppercase; border-bottom: 2px solid var(--tinta); }
+  .tabla td.m { font-family: "JetBrains Mono", monospace; font-size: 17px; }
+  .tabla td .kanji { font-size: 30px; }
+  .ver { font-family: "JetBrains Mono", monospace; font-size: 15px; color: var(--gris); white-space: nowrap; }

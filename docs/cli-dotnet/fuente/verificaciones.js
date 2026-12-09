@@ -1,0 +1,1 @@
+const VERIFICADAS = 124;

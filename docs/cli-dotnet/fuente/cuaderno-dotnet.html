@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El cuaderno de dotnet · cuaderno de campo n.º 04</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@900&display=block" rel="stylesheet">
+<link rel="stylesheet" href="comun.css">
+<style>
+  /* ---------- hoja de cuaderno: margen de notas + ficha ---------- */
+  .pagina.hoja { padding: 0; }
+  .notas {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 318px;
+    background-color: #F3EEE4;
+    border-right: 2.5px solid rgba(206, 66, 54, 0.55);
+  }
+  .notas .renglones { position: absolute; left: 0; right: 0; top: 236px; bottom: 236px; }
+  .notas .agujero { position: absolute; left: 30px; width: 26px; height: 26px; border-radius: 50%;
+                    background: #DCD4C5; box-shadow: inset 0 3px 4px rgba(0,0,0,0.18); }
+  .notas .cab { position: absolute; left: 78px; right: 22px; top: 70px; }
+  .notas .cab .kanji { font-size: 58px; color: var(--rojo); line-height: 1; }
+  .notas .cab .t { font-family: "Instrument Serif", serif; font-style: italic; font-size: 38px; line-height: 1; margin-top: 8px; }
+  .notas .cab .s { font-family: "JetBrains Mono", monospace; font-size: 14px; color: var(--gris); letter-spacing: 2px; margin-top: 8px; }
+  .notas .marcas { position: absolute; left: 78px; right: 22px; bottom: 70px; font-family: "JetBrains Mono", monospace; font-size: 16px; color: #3E3B36; }
+  .notas .marcas div { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .notas .caja { width: 20px; height: 20px; border: 2px solid var(--tinta); border-radius: 4px; background: #FBF9F5; }
+  .notas .fecha { margin-top: 22px !important; color: var(--gris); font-size: 14px; letter-spacing: 1px; }
+  .notas .fecha span { display: inline-block; width: 44px; border-bottom: 1.5px solid var(--tinta); margin: 0 4px; }
+
+  .ficha-cont { position: absolute; left: 366px; right: 56px; top: 60px; bottom: 0; }
+  .ficha-cont .cabecera { font-size: 21px; }
+  .planta { position: absolute; right: -6px; top: 70px; width: 210px; height: 250px; }
+  .fam { font-family: "JetBrains Mono", monospace; font-size: 17px; color: var(--rojo); letter-spacing: 2px; margin-top: 44px; }
+  .cmd { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 44px; letter-spacing: -1px; margin-top: 8px; line-height: 1.05; width: 440px; }
+  .comun { font-family: "Instrument Serif", serif; font-style: italic; font-size: 40px; line-height: 1; margin-top: 6px; color: #3E3B36; }
+  .desde { display: inline-block; margin-left: 10px; vertical-align: middle; font-family: "JetBrains Mono", monospace; font-style: normal;
+           font-size: 13px; border: 1.5px solid var(--rojo); color: var(--rojo); border-radius: 14px; padding: 2px 10px; }
+  .desc { font-size: 19px; line-height: 1.5; color: #3E3B36; margin-top: 14px; width: 440px; }
+  .sinopsis { margin-top: 18px; background: var(--tarjeta); border: 2px solid var(--tinta); border-left: 8px solid var(--tinta);
+              padding: 14px 18px; font-family: "JetBrains Mono", monospace; font-size: 14.5px; line-height: 1.6; white-space: pre; color: #222; }
+  .rotulo { font-family: "JetBrains Mono", monospace; font-size: 13px; letter-spacing: 3px; color: var(--gris); text-transform: uppercase; margin-top: 20px; }
+  .ops td { padding: 6px 6px; border-bottom: 1.5px dashed var(--linea); font-size: 16.5px; vertical-align: top; }
+  .ops td:first-child { font-family: "JetBrains Mono", monospace; font-size: 14.5px; width: 250px; white-space: nowrap; }
+  .ejs { margin-top: 6px; }
+  .ej { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1.5px dashed var(--linea); }
+  .ej .v { color: var(--verde); font-weight: 800; font-size: 17px; }
+  .ej .linea { font-family: "JetBrains Mono", monospace; font-size: 14.5px; color: var(--tinta); }
+  .ej .r { font-family: "JetBrains Mono", monospace; font-size: 13.5px; color: var(--gris); }
+  .trampa { margin-top: 18px; border: 2px solid var(--rojo); border-radius: 10px; padding: 12px 16px 12px 70px; position: relative; background: rgba(206,66,54,0.05); }
+  .trampa .kanji { position: absolute; left: 16px; top: 10px; font-size: 36px; color: var(--rojo); }
+  .trampa .t { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 3px; color: var(--rojo); }
+  .trampa p { font-size: 16.5px; margin-top: 2px; color: #2A2723; }
+  .etiqueta-h { position: relative; margin: 18px 4px 0 auto; width: 330px; background: #FBF9F4; border: 1.5px solid var(--tinta);
+                padding: 10px 14px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.55; color: #2A2723;
+                box-shadow: 3px 3px 0 rgba(21,21,21,0.12); transform: rotate(-1.2deg); }
+  .etiqueta-h .h { font-weight: 600; letter-spacing: 3px; border-bottom: 1.5px solid var(--tinta); padding-bottom: 4px; margin-bottom: 4px; display:flex; justify-content:space-between; }
+  .etiqueta-h b { font-weight: 600; }
+  .cinta { position: absolute; width: 64px; height: 20px; background: rgba(226, 214, 186, 0.85); }
+  .ficha-cont .pie { left: 0; right: 0; }
+
+  /* páginas de notas libres */
+  .libre { position: absolute; left: 96px; right: 96px; top: 250px; bottom: 150px; }
+</style>
+</head>
+<body>
+
+<!-- ======================================================= PORTADA -->
+<section class="pagina" id="portada">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <div class="kanji" style="font-size:200px; line-height:1; margin-top:80px; letter-spacing:-6px;">手<span class="rojo">帳</span></div>
+  <div class="regla" style="width:490px; margin-top:22px;"></div>
+  <div class="serif" style="font-size:80px; line-height:1.05; margin-top:14px; white-space:nowrap;">El cuaderno de dotnet</div>
+  <div class="mono" style="font-size:24px; color:var(--gris); line-height:1.6; margin-top:24px; letter-spacing:1px;">
+    cuaderno de campo n.º 04 · <span id="nFichas"></span> fichas<br>con margen para tus notas · SDK 11
+  </div>
+  <svg id="ramilleteP" width="420" height="330" style="position:absolute; right:56px; top:150px;"></svg>
+  <p class="lead" style="width:560px; margin-top:76px; font-size:28px; color:var(--tinta);">
+    Una ficha por comando, como en un herbario: <b>qué hace</b>, <b>cómo se escribe</b>, <b>qué probé</b> y
+    <b>dónde muerde</b>. A la izquierda, sitio para lo que tú descubras.</p>
+  <div style="margin-top:44px; width:560px;">
+    <div class="etiqueta">Este cuaderno pertenece a</div>
+    <div style="border-bottom:2px solid var(--tinta); height:52px;"></div>
+    <div class="etiqueta" style="margin-top:22px;">Empezado el</div>
+    <div style="border-bottom:2px solid var(--tinta); height:52px; width:280px;"></div>
+  </div>
+  <img src="img/mamoru-portada.png" style="position:absolute; right:110px; top:800px; width:230px; mix-blend-mode:darken;">
+  <div style="position:absolute; right:60px; top:1135px; width:340px; background:var(--tarjeta); border:2px solid var(--tinta); padding:16px 22px;">
+    <div style="font-weight:800; font-size:25px;">Mamoru <span class="kanji rojo">守</span></div>
+    <div class="mono" style="font-size:15px; color:var(--gris); margin-top:4px;">guardián de tus notas</div>
+  </div>
+  <div class="pie" style="bottom:46px;"><div class="marca">MARCA</div>
+    <div class="comando-caja"><span class="prompt">›</span>dotnet help &lt;comando&gt;</div></div>
+</section>
+
+<!-- ======================================================= CÓMO USARLO -->
+<section class="pagina" id="como">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <h1 class="grande">Cómo usar<br>este cuaderno.</h1>
+  <p class="lead" style="font-size:24px;">Cada ficha es una hoja de herbario. La mitad derecha es la referencia, comprobada en esta máquina;
+  la izquierda es tuya.</p>
+  <svg id="anatomiaFicha" width="890" height="560" style="margin-top:24px;"></svg>
+  <h2 style="margin-top:14px;">Cómo se dibuja cada planta.</h2>
+  <p style="font-size:20px;">La planta sale del <b>nombre del comando</b>: la misma ficha siempre da la misma planta.
+  Tiene <b>una hoja por opción</b> y <b>una flor por ejemplo verificado</b>; si la ficha tiene trampa, una de las flores es <span class="rojo"><b>roja</b></span>.</p>
+  <div class="nota" style="margin-top:16px;">// ✓ = lo ejecuté en el SDK 11.0.100 · osx-arm64 · sin ✓ = documentado, no ejecutado</div>
+  <div class="pie"><div class="marca">MARCA</div><div class="folio" data-k="読"></div></div>
+</section>
+
+<!-- ======================================================= ÍNDICE -->
+<section class="pagina" id="indiceP">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <h1 class="grande" style="font-size:84px;">Índice de<br>especímenes.</h1>
+  <table id="indiceFichas" style="margin-top:26px; width:100%; border-collapse:collapse;"></table>
+  <div class="nota" style="margin-top:12px;">// marca la casilla cuando domines el comando</div>
+  <div class="pie"><div class="marca">MARCA</div><div class="folio" data-k="目"></div></div>
+</section>
+
+<div id="fichas"></div>
+
+<!-- ======================================================= NOTAS LIBRES -->
+<section class="pagina" id="libre1">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <h1 class="grande" style="font-size:80px;">Notas libres.</h1>
+  <div class="mono" style="font-size:18px; color:var(--gris); margin-top:10px;">comandos que descubras · alias · errores y cómo los resolviste</div>
+  <div class="libre"></div>
+  <div class="pie"><div class="marca">MARCA</div><div class="folio" data-k="記"></div></div>
+</section>
+<section class="pagina" id="libre2">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <h1 class="grande" style="font-size:80px;">Más notas.</h1>
+  <div class="mono" style="font-size:18px; color:var(--gris); margin-top:10px;">mi chuleta personal · lo que siempre olvido</div>
+  <div class="libre"></div>
+  <div class="pie"><div class="marca">MARCA</div><div class="folio" data-k="記"></div></div>
+</section>
+
+<!-- ======================================================= CIERRE -->
+<section class="pagina" id="cierre">
+  <div class="cabecera"><span>cristian / cuaderno</span><span>[ dotnet ]</span></div>
+  <h1 class="grande" style="font-size:104px;">Cada comando,<br>su ficha.</h1>
+  <svg id="ramilleteC" width="890" height="300" style="margin-top:40px;"></svg>
+  <p style="margin-top:30px; width:620px; font-size:25px; color:var(--tinta);">Vuelve a una ficha cuando la terminal te sorprenda, y apunta en el margen lo que aprendas.</p>
+  <div class="nota" style="margin-top:22px; width:640px;"><span style="color:var(--verde)">✓</span> <span id="nEjemplos"></span> ejemplos marcados con ✓ en las fichas ·
+  <span class="verificadas"></span> afirmaciones en el registro de verificaciones · SDK 11.0.100 y 10.0.403 · osx-arm64 · diciembre 2026</div>
+  <img src="img/mamoru-cierre.png" style="position:absolute; right:110px; top:880px; width:200px; mix-blend-mode:darken;">
+  <div class="pie" style="bottom:46px;"><div class="marca">MARCA</div>
+    <div class="comando-caja"><span class="prompt">›</span>dotnet --help</div></div>
+</section>
+
+<script src="verificaciones.js"></script>
+<script src="comun.js"></script>
+<script>
+// ============================================================ DATOS
+// Cada ficha: k (kanji), fam, cmd, comun (nombre común), desde, habitat, desc, sin (sinopsis),
+// ops [opción, qué hace], ejs [línea, resultado, verificado 1|0], trampa.
+const FICHAS = [
+  { k: "根", fam: "raíz", cmd: "dotnet", comun: "la raíz", habitat: "/usr/local/share/dotnet",
+    desc: "Un solo controlador con dos oficios: si le das un comando llama al SDK; si le das un .dll, arranca la app. Antes de nada elige el SDK: global.json o el más reciente.",
+    sin: "dotnet [--version] [--info] [--list-sdks] [--list-runtimes]\ndotnet <comando> [opciones] [argumentos]\ndotnet <app.dll> [argumentos]",
+    ops: [["--version", "SDK que usarán los comandos"], ["--info", "SDK, runtimes, RID y rutas"], ["--list-sdks [--arch]", "SDK instalados (--arch: .NET 10)"], ["--list-runtimes", "runtimes instalados"], ["-h · --help", "ayuda del controlador o de un comando"], ["-v q|m|n|d|diag", "nivel de detalle del comando"]],
+    ejs: [["dotnet --version", "11.0.100", 1], ["dotnet --list-sdks", "10.0.403 · 11.0.100", 1], ["dotnet --list-runtimes", "NETCore.App 10.0.14 · 11.0.0", 1]],
+    trampa: "Sin global.json manda el SDK más nuevo: el mismo repositorio puede compilar distinto en otra máquina." },
+
+  { k: "植", fam: "plantillas", cmd: "dotnet new", comun: "plantar", habitat: "la carpeta actual o -o",
+    desc: "Crea proyectos, soluciones y archivos de configuración desde una plantilla. Cada plantilla tiene sus propias opciones: pídeselas con --help.",
+    sin: "dotnet new <plantilla> [-n nombre] [-o carpeta] [-f tfm]\n           [--dry-run] [--force] [opciones de la plantilla]",
+    ops: [["-n · --name", "nombre (si no, el de la carpeta)"], ["-o · --output", "carpeta de salida"], ["-f · --framework", "TFM; net11.0 en el SDK 11"], ["--dry-run", "enseña qué crearía, sin crear"], ["--force", "sobrescribe lo que exista"], ["--use-program-main", "console con class Program y Main"]],
+    ejs: [["dotnet new sln -n MiTienda", "MiTienda.slnx", 1], ["dotnet new console -n App -o src/App", "<TargetFramework>net11.0", 1], ["dotnet new console --use-program-main", "static void Main(string[] args)", 1], ["dotnet new editorconfig --dry-run", "Crear: ./.editorconfig", 1]],
+    trampa: "--no-restore solo vale en plantillas de proyecto: dotnet new sln --no-restore termina con exit 127." },
+
+  { k: "探", fam: "plantillas", cmd: "dotnet new list · search · details", comun: "buscar semillas", desde: "7",
+    desc: "list mira lo instalado, sin red; search busca en NuGet.org; details enseña la ficha de un paquete de plantillas antes de instalarlo.",
+    sin: "dotnet new list [nombre] [--type project|item|solution] [--tag T]\ndotnet new search <nombre> [--type] [--author] [--package]\ndotnet new details <paquete>",
+    ops: [["--type", "project · item · solution"], ["--tag", "etiqueta exacta (Test, Web…)"], ["--columns", "author · language · tags · type"], ["--ignore-constraints", "también las no aplicables aquí"], ["-lang \"F#\"", "por lenguaje (comillas en zsh)"]],
+    ejs: [["dotnet new list --type solution", "3 de 58 instaladas", 1], ["dotnet new list --ignore-constraints", "64", 1], ["dotnet new search spa", "websharper-spa · 261k descargas", 1], ["dotnet new details NUnit3.DotNetNew.Template", "1.9.0 · nunit, nunit-test", 1]],
+    trampa: "--columns author,type falla («Argumento no reconocido»). Repite la opción: --columns author --columns type." },
+
+  { k: "苗", fam: "plantillas", cmd: "dotnet new install · update · uninstall", comun: "el vivero", desde: "7 · --prerelease 11",
+    desc: "Gestiona paquetes de plantillas: instala desde NuGet o desde una carpeta, comprueba si hay versiones nuevas y desinstala.",
+    sin: "dotnet new install <id[@versión]|ruta> [--force] [--prerelease]\ndotnet new update [--check-only]\ndotnet new uninstall [<id>|<ruta>]",
+    ops: [["@versión", "versión exacta (:: obsoleto, 9.0.200)"], ["--force", "reinstalar o pisar otro origen"], ["--prerelease", "última preliminar (SDK 11)"], ["--check-only · --dry-run", "solo informa, no actualiza"], ["--add-source", "otro origen NuGet"]],
+    ejs: [["dotnet new install ./mi-plantilla", "instalada", 1], ["(instalarla otra vez)", "exit 106: sugiere --force", 1], ["dotnet new update --check-only", "Aspire 13.6.5 → 17.0.1", 1], ["dotnet new uninstall", "lista Aspire.ProjectTemplates", 1]],
+    trampa: "Una plantilla puede ejecutar código. En macOS la firma NuGet no se verifica salvo DOTNET_NUGET_SIGNATURE_VERIFICATION=true." },
+
+  { k: "水", fam: "básicos", cmd: "dotnet restore", comun: "regar", habitat: "obj/project.assets.json",
+    desc: "Descarga las dependencias NuGet y escribe obj/project.assets.json. Casi nunca se escribe: new, build, run, test, publish y pack restauran solos.",
+    sin: "dotnet restore [proyecto|solución] [--use-lock-file] [--locked-mode]\n               [--force-evaluate] [--source URL]",
+    ops: [["--use-lock-file", "escribe packages.lock.json"], ["--locked-mode", "falla si el lock no coincide (CI)"], ["--force-evaluate", "recalcula aunque haya lock"], ["--source", "un origen NuGet concreto"], ["--no-restore", "(en build, run…) evita restaurar"]],
+    ejs: [["dotnet restore", "obj/project.assets.json", 1], ["dotnet restore src/App --use-lock-file", "packages.lock.json", 1], ["dotnet build --no-restore", "compila sin descargar", 1]],
+    trampa: "Restaurar a mano solo tiene sentido en CI o cuando quieres controlar cuándo se descarga." },
+
+  { k: "焼", fam: "básicos", cmd: "dotnet build", comun: "el horno", habitat: "bin/<config>/<tfm>/",
+    desc: "Compila a IL (.dll) el proyecto y sus dependencias. Deja también .pdb, .deps.json, .runtimeconfig.json y las DLL de los proyectos referenciados.",
+    sin: "dotnet build [proyecto|solución|app.cs] [-c Release] [-f tfm]\n             [-r rid] [--no-restore] [-p:Prop=Valor] [-bl] [-v q]",
+    ops: [["-c Release", "configuración optimizada"], ["-p:Version=1.2.3.4", "propiedad MSBuild"], ["-t:Clean", "otro destino de MSBuild"], ["-bl", "registro binario .binlog"], ["--artifacts-path", "salida por proyecto (.NET 8)"], ["-o carpeta", "no sobre una solución (7.0.200)"]],
+    ejs: [["dotnet build -c Release", "bin/Release/net11.0/", 1], ["dotnet build -p:Version=1.2.3.4", "1.2.3.4+<sha de git>", 1], ["dotnet build -bl:build.binlog", "≈ 550 KB", 1], ["dotnet build   (carpeta con dos .csproj)", "MSB1011", 1]],
+    trampa: "-p, -t, -bl y --tl no salen en dotnet build --help: pasan directos a MSBuild." },
+
+  { k: "走", fam: "básicos", cmd: "dotnet run", comun: "correr", habitat: "tu terminal",
+    desc: "Restaura, compila y ejecuta. Lo que va después de -- es para tu programa. Con un .cs como argumento ejecuta una app de un solo archivo.",
+    sin: "dotnet run [--project p] [-c Release] [-e CLAVE=valor]\n           [--launch-profile perfil] [-- argumentos de tu app]",
+    ops: [["--project", "qué proyecto ejecutar"], ["-e · --environment", "variable de entorno para la app"], ["--launch-profile", "perfil de launchSettings.json"], ["--no-launch-profile", "ignora los perfiles"], ["--no-build", "usa lo ya compilado"], ["--", "separa tus argumentos"]],
+    ejs: [["dotnet run --project src/App -- hola mundo", "la app recibe [hola, mundo]", 1], ["dotnet run --project src/App -e MODO=campo", "MODO=campo", 1], ["dotnet run hola.cs", "hola desde un archivo", 1]],
+    trampa: "Sin -- delante, dotnet intenta interpretar tus argumentos como opciones suyas." },
+
+  { k: "単", fam: "básicos", cmd: "dotnet app.cs", comun: "una planta suelta", desde: "10", habitat: "un solo archivo .cs",
+    desc: "Un .cs sin .csproj. La configuración va en directivas #: al principio; con shebang se ejecuta como un script. project convert lo pasa a proyecto.",
+    sin: "dotnet run app.cs   ·   dotnet app.cs   ·   ./app.cs\n#:package · #:project · #:property · #:sdk · #:include",
+    ops: [["#:package Paquete@1.0", "paquete NuGet"], ["#:property Clave=Valor", "propiedad MSBuild"], ["#:include util.cs", "otro archivo .cs"], ["#!/usr/bin/env -S dotnet --", "shebang (finales LF)"], ["app.run.json", "perfiles de inicio"], ["dotnet project convert", "a proyecto, conserva directivas"]],
+    ejs: [["dotnet app.cs", "se ejecuta, sin «run»", 1], ["chmod +x app.cs && ./app.cs Cristian", "Hola, Cristian", 1], ["dotnet project convert app.cs -o conv", "app.csproj + util.cs", 1], ["dotnet clean file-based-apps", "borra la caché", 1]],
+    trampa: "publish usa AOT nativo por defecto: añade #:property PublishAot=false si algo no es compatible." },
+
+  { k: "試", fam: "básicos", cmd: "dotnet test", comun: "la prueba", desde: "MTP: 10", habitat: "tests/",
+    desc: "Compila y ejecuta las pruebas. Dos motores: VSTest (por defecto) o Microsoft.Testing.Platform, que se elige en global.json desde el SDK 10.",
+    sin: "dotnet test [proyecto] [--filter expresión] [--logger trx]\n            [--list-tests] [--no-build] [--collect \"Code Coverage\"]",
+    ops: [["--filter", "FullyQualifiedName~X · Category=Y"], ["--list-tests", "lista sin ejecutar"], ["--logger trx", "informe .trx"], ["--results-directory", "dónde dejar resultados"], ["--no-build", "usa lo ya compilado"], ["--collect", "cobertura y otros recolectores"]],
+    ejs: [["dotnet test --list-tests", "Crece · Florece", 1], ["dotnet test --filter \"FullyQualifiedName~Crece\"", "1 prueba", 1], ["dotnet test --logger trx --results-directory r", "r/*.trx", 1]],
+    trampa: "Con Microsoft.Testing.Platform cambian las opciones: revisa dotnet test --help después de cambiar global.json." },
+
+  { k: "守", fam: "básicos", cmd: "dotnet watch", comun: "el guardián", habitat: "mientras guardas",
+    desc: "Vigila los archivos y, al guardar, recarga en caliente (hot reload) o vuelve a compilar. Mamoru hecho comando.",
+    sin: "dotnet watch [--project p] [--no-hot-reload] [--non-interactive]\n             [--list] [run|test|build]",
+    ops: [["--project", "qué proyecto vigilar"], ["--no-hot-reload", "reinicia en vez de recargar"], ["--non-interactive", "sin preguntas (scripts)"], ["--list", "enumera los archivos vigilados"], ["watch test", "repite las pruebas al guardar"]],
+    ejs: [["dotnet watch --project src/App", "🔥 Hot reload enabled", 1], ["(mientras se ejecuta)", "Press Ctrl+R to restart", 1]],
+    trampa: "Algunos cambios no admiten recarga en caliente y obligan a reiniciar: Ctrl+R lo hace a mano." },
+
+  { k: "掃", fam: "básicos", cmd: "dotnet clean", comun: "barrer", habitat: "bin/ y obj/",
+    desc: "Borra lo que generó la compilación, no las carpetas ni project.assets.json. Recuerda: se limpia con la misma configuración con la que se compiló.",
+    sin: "dotnet clean [proyecto|solución|app.cs] [-c Release] [-f tfm]\n             [-r rid] [--artifacts-path ruta]",
+    ops: [["-c", "la configuración que compilaste"], ["-f", "el framework que compilaste"], ["-r", "salida de un RID concreto"], ["-o", "carpeta concreta (no en solución)"], ["file-based-apps", "caché de apps de un archivo"]],
+    ejs: [["dotnet clean", "bin 8 → 0 · obj 27 → 15", 1], ["dotnet clean -c Release", "limpia Release", 1], ["dotnet clean hola.cs", "app de un archivo", 1]],
+    trampa: "dotnet clean a secas solo limpia Debug: lo compilado en Release sigue ahí." },
+
+  { k: "出", fam: "básicos", cmd: "dotnet publish", comun: "salir al mundo", habitat: "bin/Release/<tfm>/publish",
+    desc: "Deja en una carpeta todo lo necesario para desplegar. Desde .NET 8 usa Release por defecto. Puede incluir el runtime o empaquetarlo todo en un ejecutable.",
+    sin: "dotnet publish [proyecto] [-c Release] [-o carpeta] [-r rid]\n               [--self-contained] [-p:PublishSingleFile=true]",
+    ops: [["-o", "carpeta de salida"], ["-r osx-arm64", "sistema y arquitectura de destino"], ["--self-contained", "incluye el runtime"], ["-p:PublishSingleFile=true", "un único ejecutable"], ["--ucr", "el RID de esta máquina"]],
+    ejs: [["dotnet publish src/App -c Release -o ./pub", "App.dll, Dominio.dll…", 1], ["dotnet publish src/App", "bin/Release/net11.0/publish", 1], ["… -r osx-arm64 --self-contained -p:PublishSingleFile=true", "un ejecutable App de 84 MB", 1]],
+    trampa: "Self-contained es cómodo pero pesa: el ejecutable único ocupó 84 MB." },
+
+  { k: "包", fam: "básicos", cmd: "dotnet pack", comun: "empaquetar semillas", habitat: "bin/<config>/*.nupkg",
+    desc: "Compila una biblioteca y la empaqueta como .nupkg para NuGet. La versión sale del proyecto o de -p:PackageVersion.",
+    sin: "dotnet pack [proyecto] [-c Release] [-o carpeta] [--no-build]\n            [--include-symbols] [--include-source]",
+    ops: [["-o", "dónde dejar el .nupkg"], ["--no-build", "empaqueta lo ya compilado"], ["--include-symbols", "paquete de símbolos aparte"], ["--include-source", "incluye el código fuente"], ["/p:PackageVersion=3.0.0", "versión del paquete"]],
+    ejs: [["dotnet pack src/Dominio -c Release -o ./nupkg", "Dominio.1.0.0.nupkg", 1], ["dotnet pack src/Dominio /p:PackageVersion=3.0.0", "Dominio.3.0.0.nupkg", 1], ["dotnet pack --no-build --output nupkgs", "sin recompilar", 1]],
+    trampa: "--no-build sin haber compilado antes no tiene nada que empaquetar." },
+
+  { k: "整", fam: "cuidado", cmd: "dotnet format", comun: "podar", desde: "6 · --framework 11",
+    desc: "Aplica el .editorconfig (o el estilo de .NET) y las sugerencias de los analizadores. --verify-no-changes solo comprueba: ideal para CI.",
+    sin: "dotnet format [proyecto|solución] [--verify-no-changes]\n              [--severity info|warn|error] [--include r] [--exclude r]\ndotnet format whitespace | style | analyzers",
+    ops: [["--verify-no-changes", "exit ≠ 0 si cambiaría algo"], ["whitespace", "solo espacios y sangría"], ["style", "reglas IDE de estilo"], ["analyzers", "reglas CA de calidad"], ["--severity", "info · warn (defecto) · error"], ["--framework", "un solo TFM (SDK 11)"]],
+    ejs: [["dotnet format --verify-no-changes", "EukaryoticCell: exit 0", 1], ["(lo mismo en AutoShop)", "exit 2 · 13 WHITESPACE", 1], ["dotnet format whitespace --verify-no-changes", "solo espacios", 1]],
+    trampa: "Puede compilar y ejecutar analizadores del proyecto: úsalo solo con código de confianza." },
+
+  { k: "構", fam: "cuidado", cmd: "dotnet msbuild", comun: "mirar la savia",
+    desc: "MSBuild completo. dotnet build equivale a dotnet msbuild -restore. Sirve para preguntar al proyecto sin compilarlo.",
+    sin: "dotnet msbuild [proyecto] -getProperty:Nombre\ndotnet msbuild [proyecto] -preprocess:archivo.xml\ndotnet msbuild -t:Destino -p:Prop=Valor",
+    ops: [["-getProperty:X", "valor de una propiedad, en JSON"], ["-preprocess:f.xml", "el proyecto con todos sus imports"], ["-t:", "destino a ejecutar"], ["-p:", "propiedad"], ["-restore", "restaura antes"]],
+    ejs: [["dotnet msbuild src/Organismo.App -getProperty:AssemblyName", "\"AssemblyName\": \"cuerpo\"", 1], ["dotnet msbuild src/App -preprocess:pp.xml", "13 369 líneas", 1]],
+    trampa: "-preprocess revela de dónde sale cada propiedad, incluido tu Directory.Build.props." },
+
+  { k: "束", fam: "proyecto", cmd: "dotnet sln", comun: "el ramo", habitat: "MiTienda.slnx",
+    desc: "Gestiona la solución: añade, quita y lista proyectos. Desde el SDK 10 el formato por defecto es .slnx; migrate convierte un .sln antiguo.",
+    sin: "dotnet sln [solución] add|remove <proyecto>...\ndotnet sln [solución] list\ndotnet sln <antigua.sln> migrate",
+    ops: [["add", "añade proyectos"], ["remove", "quita proyectos"], ["list", "lista los proyectos"], ["migrate", ".sln → .slnx"], ["new sln --format sln", "crear en formato antiguo"]],
+    ejs: [["dotnet sln add src/App src/Dominio tests/Tests", "3 proyectos", 1], ["dotnet sln list", "src/App/App.csproj…", 1], ["dotnet sln Antiguo.sln migrate", "Antiguo.slnx", 1], ["dotnet sln X.slnx add **/*.csproj", "¡los añade TODOS!", 1]],
+    trampa: "El comodín **/*.csproj mete también proyectos sueltos o de prueba que no querías." },
+
+  { k: "繋", fam: "proyecto", cmd: "dotnet reference", comun: "injertar", desde: "forma nueva: 10",
+    desc: "Referencias entre proyectos, con la forma moderna sustantivo-verbo. La antigua (dotnet add … reference) sigue funcionando en el SDK 11.",
+    sin: "dotnet reference add|remove <ruta>... [--project p | --file app.cs]\ndotnet reference list [--project p]",
+    ops: [["--project", "proyecto que recibe la referencia"], ["--file", "app de un archivo (añade #:project)"], ["-f", "solo para un framework"], ["add A B C", "varias a la vez"]],
+    ejs: [["dotnet reference add src/Dominio --project src/App", "añadida", 1], ["dotnet reference list --project src/App", "../Dominio/Dominio.csproj", 1], ["dotnet add src/App reference src/Dominio", "forma antigua: sigue", 1]],
+    trampa: "Las referencias van en un solo sentido: si App usa Dominio, Dominio no puede usar App." },
+
+  { k: "荷", fam: "paquetes", cmd: "dotnet package", comun: "traer semillas", desde: "forma nueva: 10",
+    desc: "Paquetes NuGet de un proyecto: añadir, listar (y ver cuáles están desactualizados), quitar y buscar en NuGet.org.",
+    sin: "dotnet package add|remove <id> [--project p] [--version v]\ndotnet package list [--project p] [--outdated] [--vulnerable]\ndotnet package search <término> [--take n]",
+    ops: [["add", "añade el paquete"], ["remove", "lo quita"], ["list --outdated", "cuáles tienen versión nueva"], ["search", "busca en NuGet.org"], ["update", "actualiza paquetes"]],
+    ejs: [["dotnet package add Humanizer.Core --project src/Dominio", "añadido", 1], ["dotnet package list --project src/Dominio", "Humanizer.Core", 1], ["dotnet package search Humanizer --take 3", "resultados de NuGet.org", 1], ["dotnet package remove Humanizer.Core --project src/Dominio", "quitado", 1]],
+    trampa: "Un paquete de Dominio llega también a App, de forma transitiva: dotnet nuget why te dice por dónde." },
+
+  { k: "庫", fam: "paquetes", cmd: "dotnet nuget", comun: "el almacén",
+    desc: "Lo que no pertenece a un proyecto concreto: cachés locales, orígenes, configuración, firmas y el «¿por qué está esto aquí?».",
+    sin: "dotnet nuget why <proyecto> <paquete>\ndotnet nuget locals all --list|--clear\ndotnet nuget list|add|remove source · nuget config get|set|paths",
+    ops: [["why", "cadena de dependencias de un paquete"], ["locals all --list", "cachés y carpeta global"], ["list source", "orígenes configurados"], ["config paths", "qué nuget.config se aplican"], ["push · sign · verify", "publicar y firmar"]],
+    ejs: [["dotnet nuget why src/App/App.csproj Humanizer.Core", "explica la cadena", 1], ["dotnet nuget locals all --list", "rutas de las cachés", 1], ["dotnet nuget list source", "nuget.org", 1], ["dotnet nuget config paths", "archivos aplicados", 1]],
+    trampa: "locals all --clear borra la caché global: la siguiente compilación vuelve a descargarlo todo." },
+
+  { k: "具", fam: "herramientas", cmd: "dotnet tool · dnx", comun: "la caja de herramientas", desde: "exec · dnx: 10",
+    desc: "Herramientas .NET: globales (-g), locales (en el manifiesto del repositorio) o de un solo uso con dnx, que descarga y ejecuta sin instalar.",
+    sin: "dotnet tool install|update|uninstall <id> [-g | --local]\ndotnet tool list [-g | --local] · dotnet tool search <término>\ndnx <id> [argumentos]      ≡  dotnet tool exec <id>",
+    ops: [["-g", "global, para tu usuario"], ["--local", "en el manifiesto del repo"], ["restore", "instala lo del manifiesto"], ["run", "ejecuta una herramienta local"], ["exec · dnx", "sin instalar (SDK 10)"]],
+    ejs: [["dotnet new tool-manifest", "dotnet-tools.json", 1], ["dotnet tool list --local", "vacía", 1], ["dotnet tool search dotnet-ef --take 2", "resultados de NuGet.org", 1], ["dnx --help", "/usr/local/share/dotnet/dnx", 1]],
+    trampa: "dnx ejecuta código descargado de NuGet en ese momento: úsalo solo con herramientas en las que confíes." },
+
+  { k: "装", fam: "herramientas", cmd: "dotnet workload", comun: "injertos grandes", desde: "6 · 7",
+    desc: "Cargas de trabajo opcionales que no vienen con el SDK: MAUI, wasm-tools, Android, iOS…",
+    sin: "dotnet workload install|update|uninstall|repair <id>\ndotnet workload list | search | --info | history | clean",
+    ops: [["list", "instaladas"], ["search", "disponibles"], ["install", "instala una"], ["update", "actualiza todas"], ["--info", "detalle y ubicación"], ["config", "modo de actualización (8.0.400)"]],
+    ejs: [["dotnet workload list", "instaladas en este SDK", 1], ["dotnet workload --info", "detalle", 1]],
+    trampa: "Las cargas van atadas a la banda del SDK: al cambiar de SDK quizá haya que reinstalarlas." },
+
+  { k: "診", fam: "mantenimiento", cmd: "sdk check · dev-certs · build-server", comun: "la revisión",
+    desc: "Pequeñas herramientas de mantenimiento: estado del SDK, certificado HTTPS de desarrollo y servidores de compilación en segundo plano.",
+    sin: "dotnet sdk check\ndotnet dev-certs https [--check] [--trust] [--clean] [-ep ruta]\ndotnet build-server shutdown",
+    ops: [["sdk check", "qué SDK y runtimes tienen parche"], ["dev-certs https --check", "¿hay certificado válido?"], ["--trust", "confiar en él (toca el llavero)"], ["--clean", "borrarlo"], ["build-server shutdown", "apaga compiladores residentes"]],
+    ejs: [["dotnet sdk check", "10.0.403 → parche 10.0.404", 1], ["dotnet dev-certs https --check", "válido hasta 2027-11-08", 1], ["dotnet build-server shutdown", "servidores apagados", 1]],
+    trampa: "dev-certs --trust y --clean cambian el llavero de macOS: hazlo sabiendo lo que haces." },
+
+  { k: "動", fam: "ejecución", cmd: "dotnet app.dll · exec", comun: "despertar la semilla", habitat: "el runtime compartido",
+    desc: "Sin comando, dotnet es el anfitrión: lee el .runtimeconfig.json de la app, busca ese runtime y llama a Main. Roll-forward sube versiones, nunca baja.",
+    sin: "dotnet <app.dll> [argumentos]\ndotnet exec [--runtimeconfig f] [--depsfile f] <app.dll>\ndotnet [--roll-forward modo] [--fx-version v] <app.dll>",
+    ops: [["--roll-forward", "LatestPatch · Minor (defecto) · Major…"], ["--fx-version", "fuerza una versión del runtime"], ["--runtimeconfig", "otro runtimeconfig.json"], ["--depsfile", "otro deps.json"], ["DOTNET_ROLL_FORWARD", "lo mismo, por variable"]],
+    ejs: [["dotnet cuerpo.dll", "runtime 11.0.0", 1], ["dotnet exec --runtimeconfig … cuerpo.dll", "arranca igual", 1], ["dotnet --fx-version 10.0.14 cuerpo.dll", "✗ falta System.Runtime 11.0.0.0", 1], ["dotnet --roll-forward LatestPatch App.dll", "arranca", 1]],
+    trampa: "Una app de net11.0 nunca baja a un runtime 10: instala el 11 en el destino o publica self-contained." },
+
+  { k: "定", fam: "entorno", cmd: "global.json", comun: "echar raíces",
+    desc: "Fija el SDK de un repositorio y, desde el SDK 10, también el motor de pruebas. dotnet lo busca desde la carpeta actual hacia arriba.",
+    sin: "dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature\n{ \"sdk\":  { \"version\": \"11.0.100\", \"rollForward\": \"latestFeature\" },\n  \"test\": { \"runner\": \"Microsoft.Testing.Platform\" } }",
+    ops: [["sdk.version", "versión del SDK pedida"], ["sdk.rollForward", "latestPatch · latestFeature · disable…"], ["test.runner", "VSTest · Microsoft.Testing.Platform"], ["--test-runner", "opción de la plantilla globaljson"]],
+    ejs: [["dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature", "{ rollForward, version }", 1], ["(version 10.0.403 · rollForward disable)", "dotnet --version → 10.0.403", 1]],
+    trampa: "Si pide un SDK que no tienes y rollForward no deja subir, ningún comando funciona en esa carpeta." },
+
+  { k: "環", fam: "entorno", cmd: "variables DOTNET_*", comun: "el clima",
+    desc: "Ajustan el SDK, la CLI y el runtime sin tocar el proyecto. Van en ~/.zshrc o solo para una línea: VARIABLE=valor dotnet …",
+    sin: "export DOTNET_CLI_TELEMETRY_OPTOUT=1\nDOTNET_CLI_UI_LANGUAGE=en dotnet build",
+    ops: [["DOTNET_CLI_UI_LANGUAGE", "idioma de la CLI (en, es…)"], ["DOTNET_CLI_TELEMETRY_OPTOUT", "1 = sin telemetría"], ["DOTNET_NOLOGO", "sin mensaje de bienvenida"], ["DOTNET_ROOT", "dónde está instalado .NET"], ["NUGET_PACKAGES", "carpeta global de paquetes"], ["DOTNET_TEST_RUNNER", "VSTest | MTP (.NET 11)"]],
+    ejs: [["DOTNET_CLI_UI_LANGUAGE=en dotnet new list …", "«These templates matched…»", 1], ["echo $DOTNET_CLI_TELEMETRY_OPTOUT", "(vacía: telemetría activa)", 1]],
+    trampa: "Lo que pones en ~/.zshrc afecta a TODOS tus repos; para uno solo, mejor global.json o Directory.Build.props." },
+
+  { k: "補", fam: "entorno", cmd: "dotnet completions", comun: "autocompletar", desde: "10",
+    desc: "Desde .NET 10 la CLI genera scripts nativos de autocompletado: Tab completa comandos, opciones y nombres de plantillas.",
+    sin: "dotnet completions script [bash|zsh|fish|pwsh|nushell]\n# en ~/.zshrc, después de compinit:\neval \"$(dotnet completions script zsh)\"",
+    ops: [["script zsh", "genera el script para zsh"], ["script bash", "para bash"], ["script pwsh", "para PowerShell"], ["(sin shell)", "lo deduce del entorno"]],
+    ejs: [["dotnet completions script zsh", "…compdef…", 1], ["eval \"$(dotnet completions script zsh)\"", "define la función _dotnet", 1]],
+    trampa: "En zsh hace falta compinit antes; si no, compdef no existe y el eval falla." },
+];
+
+// ============================================================ PLANTA GENERATIVA
+// La forma sale del nombre: misma ficha, misma planta. Una hoja por opción, una flor por ejemplo
+// verificado; la primera flor es roja si la ficha tiene trampa.
+function semilla(texto) { let h = 2166136261; for (const c of texto) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function azar(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function planta(svg, nombre, hojas, flores, florRoja, escala = 1) {
+  const r = azar(semilla(nombre));
+  const g = el("g", { transform: `scale(${escala})` }, svg);
+  const W = 210, base = [W / 2, 236];
+  // tallo principal: curva con balanceo
+  const alto = 150 + r() * 40, curva1 = (r() - 0.5) * 60;
+  const punta = [W / 2 + (r() - 0.5) * 30, base[1] - alto];
+  const ctrl = [W / 2 + curva1, base[1] - alto * 0.55];
+  el("path", { d: `M${base[0]},${base[1]} Q${ctrl[0]},${ctrl[1]} ${punta[0]},${punta[1]}`, fill: "none", stroke: TINTA, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  const enTallo = t => [ (1 - t) ** 2 * base[0] + 2 * (1 - t) * t * ctrl[0] + t * t * punta[0], (1 - t) ** 2 * base[1] + 2 * (1 - t) * t * ctrl[1] + t * t * punta[1] ];
+  // raíces
+  for (let i = 0; i < 4; i++) {
+    const dx = (i - 1.5) * 16 + (r() - 0.5) * 8;
+    el("path", { d: `M${base[0]},${base[1]} q${dx / 2},${8 + r() * 6} ${dx},${12 + r() * 8}`, fill: "none", stroke: GRIS, "stroke-width": 1.2 }, g);
+  }
+  // hojas (una por opción), alternas a lo largo del tallo
+  for (let i = 0; i < hojas; i++) {
+    const t = 0.22 + 0.6 * (i / Math.max(1, hojas - 1)) + (r() - 0.5) * 0.05;
+    const [x, y] = enTallo(Math.min(0.9, t));
+    const lado = i % 2 === 0 ? 1 : -1, largo = 30 + r() * 18, ang = (-25 - r() * 35) * lado;
+    const hoja = el("g", { transform: `translate(${x},${y}) rotate(${ang})` }, g);
+    el("path", { d: `M0,0 C${lado * largo * 0.35},${-largo * 0.32} ${lado * largo * 0.8},${-largo * 0.18} ${lado * largo},0 C${lado * largo * 0.8},${largo * 0.16} ${lado * largo * 0.35},${largo * 0.22} 0,0 Z`, fill: TINTA }, hoja);
+    el("path", { d: `M0,0 L${lado * largo * 0.85},0`, stroke: "#4A4741", "stroke-width": 0.8 }, hoja);
+  }
+  // flores (una por ejemplo verificado) en ramitas desde la parte alta
+  for (let i = 0; i < flores; i++) {
+    const t = 0.62 + 0.38 * (i / Math.max(1, flores - 1));
+    const [x, y] = enTallo(Math.min(1, t));
+    const lado = (i % 2 === 0 ? -1 : 1), dx = lado * (24 + r() * 34), dy = -(18 + r() * 26);
+    const fx = x + dx, fy = y + dy;
+    el("path", { d: `M${x},${y} Q${x + dx * 0.2},${y + dy} ${fx},${fy}`, fill: "none", stroke: TINTA, "stroke-width": 1.6 }, g);
+    const roja = florRoja && i === 0;
+    const radio = roja ? 9 : 6.5;
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2 + r();
+      el("circle", { cx: fx + Math.cos(a) * radio * 0.9, cy: fy + Math.sin(a) * radio * 0.9, r: radio * 0.62, fill: roja ? ROJO : TINTA, opacity: roja ? 0.95 : 0.9 }, g);
+    }
+    el("circle", { cx: fx, cy: fy, r: radio * 0.42, fill: "#F3EEE4" }, g);
+  }
+  el("circle", { cx: punta[0], cy: punta[1], r: 4, fill: TINTA }, g);
+}
+
+// ============================================================ PÁGINAS DE FICHAS
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function margenNotas(n) {
+  return `<div class="notas"><div class="renglones"></div>
+    <div class="agujero" style="top:300px"></div><div class="agujero" style="top:662px"></div><div class="agujero" style="top:1024px"></div>
+    <div class="cab"><div class="kanji">記</div><div class="t">notas de campo</div><div class="s">FICHA ${n}</div></div>
+    <div class="marcas">
+      <div><span class="caja"></span>lo probé</div>
+      <div><span class="caja"></span>lo entiendo</div>
+      <div><span class="caja"></span>lo domino</div>
+      <div class="fecha">fecha<span></span>/<span></span>/<span></span></div>
+    </div></div>`;
+}
+function paginaFicha(f, i) {
+  const n = String(i + 1).padStart(2, "0"), total = String(FICHAS.length).padStart(2, "0");
+  const sec = document.createElement("section");
+  sec.className = "pagina hoja"; sec.id = "f" + n;
+  sec.innerHTML = `${margenNotas(n)}
+  <div class="ficha-cont">
+    <div class="cabecera"><span>cristian / cuaderno</span><span>[ ficha ${n} ]</span></div>
+    <svg class="planta" viewBox="0 0 210 250"></svg>
+    <div class="fam">${f.k} · ${esc(f.fam)}</div>
+    <div class="cmd" style="font-size:${f.cmd.length > 26 ? 30 : f.cmd.length > 17 ? 36 : 44}px">${esc(f.cmd)}</div>
+    <div class="comun">${esc(f.comun)}${f.desde ? `<span class="desde">desde ${esc(f.desde)}</span>` : ""}</div>
+    <div class="desc">${esc(f.desc)}</div>
+    <div class="sinopsis" style="font-size:${Math.max(...f.sin.split("\n").map(l => l.length)) > 66 ? 12.5 : 14.5}px">${esc(f.sin)}</div>
+    <div class="rotulo">opciones</div>
+    <table class="ops" style="width:100%; border-collapse:collapse; margin-top:4px;">${f.ops.map(([o, d]) => `<tr><td>${esc(o)}</td><td>${esc(d)}</td></tr>`).join("")}</table>
+    <div class="rotulo">probado en esta máquina</div>
+    <div class="ejs">${f.ejs.map(([c, r, v]) => `<div class="ej"><span class="v">${v ? "✓" : "·"}</span><div><div class="linea">${esc(c)}</div>${r ? `<div class="r">→ ${esc(r)}</div>` : ""}</div></div>`).join("")}</div>
+    ${f.trampa ? `<div class="trampa"><span class="kanji">罠</span><div class="t">TRAMPA</div><p>${esc(f.trampa)}</p></div>` : ""}
+    <div class="etiqueta-h">
+      <div class="cinta" style="left:-18px; top:-10px; transform:rotate(-28deg)"></div>
+      <div class="cinta" style="right:-18px; bottom:-10px; transform:rotate(-28deg)"></div>
+      <div class="h"><span>HERBARIO DOTNET</span><span>n.º ${n} / ${total}</span></div>
+      <b>Especie:</b> ${esc(f.cmd)}<br>
+      <b>Nombre común:</b> ${esc(f.comun)} · <b>Familia:</b> ${esc(f.fam)}<br>
+      <b>Hábitat:</b> ${esc(f.habitat || "la terminal")}<br>
+      <b>Recolectado:</b> SDK 11.0.100 · osx-arm64 · dic 2026<br>
+      <b>Det.:</b> cristian_
+    </div>
+    <div class="pie" style="bottom:46px;"><div class="marca">MARCA</div><div class="folio" data-k="${f.k}"></div></div>
+  </div>`;
+  return sec;
+}
+
+document.fonts.ready.then(() => {
+  const cont = document.getElementById("fichas");
+  FICHAS.forEach((f, i) => cont.parentNode.insertBefore(paginaFicha(f, i), cont));
+  cont.remove();
+  // plantas de cada ficha
+  document.querySelectorAll("section.hoja").forEach((sec, i) => {
+    const f = FICHAS[i];
+    planta(sec.querySelector("svg.planta"), f.cmd, f.ops.length, f.ejs.filter(e => e[2]).length, !!f.trampa);
+  });
+  document.getElementById("nFichas").textContent = FICHAS.length;
+  document.getElementById("nEjemplos").textContent = FICHAS.reduce((s, f) => s + f.ejs.filter(e => e[2]).length, 0);
+
+  // ramilletes de portada y cierre (fichas elegidas)
+  const ramillete = (id, nombres, ancho, escala) => {
+    const svg = document.getElementById(id);
+    nombres.forEach((nom, i) => {
+      const f = FICHAS.find(x => x.cmd === nom);
+      const g = el("g", { transform: `translate(${i * ancho},0)` }, svg);
+      planta(g, f.cmd, f.ops.length, f.ejs.filter(e => e[2]).length, !!f.trampa, escala);
+      el("text", { x: 105 * escala, y: 268 * escala, "text-anchor": "middle", "font-family": "JetBrains Mono", "font-size": 13, fill: GRIS }, g, f.cmd.replace("dotnet ", ""));
+    });
+  };
+  ramillete("ramilleteP", ["dotnet new", "dotnet build", "dotnet run"], 140, 1.05);
+  ramillete("ramilleteC", ["dotnet", "dotnet restore", "dotnet test", "dotnet watch", "dotnet publish", "dotnet format"], 148, 1);
+
+  // índice de fichas
+  document.getElementById("indiceFichas").innerHTML = FICHAS.map((f, i) => `
+    <tr style="border-bottom:1.5px dashed #CFC8BA;">
+      <td style="width:40px; padding:5px 0;"><span style="display:inline-block; width:18px; height:18px; border:2px solid #151515; border-radius:4px; background:#FBF9F5;"></span></td>
+      <td class="mono" style="width:44px; color:${GRIS}; font-size:15px;">${String(i + 1).padStart(2, "0")}</td>
+      <td style="width:46px;"><span class="kanji" style="font-size:22px;">${f.k}</span></td>
+      <td class="mono" style="font-size:14px; font-weight:600; width:350px;">${esc(f.cmd)}</td>
+      <td class="serif" style="font-size:21px; color:#3E3B36; white-space:nowrap;">${esc(f.comun)}</td>
+      <td class="mono" style="font-size:14px; color:${GRIS}; width:130px;">${esc(f.fam)}</td>
+      <td class="mono" style="font-size:15px; text-align:right; width:60px;">p. <span data-ref="f${String(i + 1).padStart(2, "0")}"></span></td>
+    </tr>`).join("");
+
+  // anatomía de una ficha (página "cómo usar")
+  (function () {
+    const s = document.getElementById("anatomiaFicha");
+    const X = 40, Y = 10, W = 380, H = 480, k = W / 1080;
+    el("rect", { x: X, y: Y, width: W, height: H, fill: "#ECE6DA", stroke: TINTA, "stroke-width": 2 }, s);
+    el("rect", { x: X, y: Y, width: 318 * k, height: H, fill: "#F3EEE4" }, s);
+    for (let yy = Y + 236 * k * (H / (1350 * k)); yy < Y + H - 90; yy += 14) el("line", { x1: X, y1: yy, x2: X + 318 * k, y2: yy, stroke: "#D9D1C2", "stroke-width": 1 }, s);
+    el("line", { x1: X + 318 * k, y1: Y, x2: X + 318 * k, y2: Y + H, stroke: ROJO, "stroke-width": 1.5, opacity: 0.6 }, s);
+    const cx = X + 366 * k, cw = W - 366 * k - 56 * k;
+    const bloques = [["cmd", Y + 50, 26, TINTA], ["desc", Y + 86, 26, "#B8B2A6"], ["sin", Y + 122, 40, "#F7F4EE"], ["ops", Y + 172, 80, "#D8D1C4"], ["ejs", Y + 262, 70, "#D8D1C4"], ["trampa", Y + 342, 34, "rgba(206,66,54,0.25)"]];
+    bloques.forEach(([n, y, h, c]) => el("rect", { x: cx, y, width: n === "cmd" || n === "desc" ? cw * 0.62 : cw, height: h, fill: c, stroke: n === "sin" ? TINTA : "none" }, s));
+    const pg = el("g", { transform: `translate(${X + W - 92},${Y + 34}) scale(0.4)` }, s);
+    planta(pg, "dotnet build", 6, 4, true);
+    el("rect", { x: X + W - 150, y: Y + H - 86, width: 128, height: 50, fill: "#FBF9F4", stroke: TINTA, "stroke-width": 1.2, transform: `rotate(-1.2 ${X + W - 86} ${Y + H - 61})` }, s);
+    const notas = [
+      ["1", "margen de notas: lo que tú descubras", X + 60, Y + 250],
+      ["2", "comando y su nombre común", cx + 40, Y + 63],
+      ["3", "sinopsis: cómo se escribe", cx + 40, Y + 142],
+      ["4", "opciones que más se usan", cx + 40, Y + 212],
+      ["5", "ejemplos: ✓ = ejecutado en esta máquina", cx + 40, Y + 297],
+      ["6", "罠 trampa: dónde muerde", cx + 40, Y + 359],
+      ["7", "la planta de la ficha", X + W - 50, Y + 90],
+      ["8", "etiqueta de herbario", X + W - 86, Y + H - 61],
+    ];
+    notas.forEach(([n, t, x, y], i) => {
+      const ty = Y + 30 + i * 58, tx = X + W + 70;
+      el("line", { x1: x, y1: y, x2: tx - 26, y2: ty - 6, stroke: GRIS, "stroke-width": 1, "stroke-dasharray": "3 3" }, s);
+      el("circle", { cx: tx - 14, cy: ty - 6, r: 13, fill: n === "6" ? ROJO : TINTA }, s);
+      el("text", { x: tx - 14, y: ty - 1, "text-anchor": "middle", "font-family": "JetBrains Mono", "font-size": 14, "font-weight": 600, fill: "#fff" }, s, n);
+      el("text", { x: tx + 8, y: ty, "font-family": "Inter", "font-size": 18, fill: TINTA }, s, t);
+    });
+  })();
+
+  pintarComun();
+});
+</script>
+</body>
+</html>
