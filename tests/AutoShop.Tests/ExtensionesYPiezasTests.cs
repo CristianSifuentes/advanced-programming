@@ -149,7 +149,7 @@ public class TuplasTests
     [Fact]
     public void Deconstruct_DeTresValores()
     {
-        var (marca, modelo, maxima) = new Coche("Fiat", "Panda", 150m, 4, 70m, "Gasolina", "Delantera");
+        (string marca, string modelo, decimal maxima) = new Coche("Fiat", "Panda", 150m, 4, 70m, "Gasolina", "Delantera");
 
         Assert.Equal(("Fiat", "Panda", 150m), (marca, modelo, maxima));
     }

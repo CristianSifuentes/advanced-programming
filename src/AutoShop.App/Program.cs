@@ -79,12 +79,12 @@ foreach (IInspeccionable elemento in inspeccionables)
     Console.WriteLine("----------------------");
 }
 
-Document documento = new Document();
+Document documento = new();
 ((IImprimible)documento).Ejecutar();
 ((IExportable)documento).Ejecutar();
 
 // Marca y Modelo son init (lección 3, encapsulamiento): se dan al crear el objeto, con un inicializador.
-Coche coche2 = new Coche
+Coche coche2 = new()
 {
     Marca = "Audi",
     Modelo = "A4",

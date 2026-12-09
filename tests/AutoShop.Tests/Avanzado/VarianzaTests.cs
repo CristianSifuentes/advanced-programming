@@ -28,7 +28,7 @@ public class VarianzaTests
         Garaje<Moto> garaje = new("Motos", 2);
         garaje.Aparcar(Ducati());
 
-        var resultado = garaje.RevisarTodos(new RevisionGeneral(new Inspector(ReglasInspeccion.Basicas)));
+        IReadOnlyList<(Moto Vehiculo, IReadOnlyList<string> Defectos)> resultado = garaje.RevisarTodos(new RevisionGeneral(new Inspector(ReglasInspeccion.Basicas)));
 
         Assert.Empty(Assert.Single(resultado).Defectos);
     }
@@ -41,7 +41,7 @@ public class VarianzaTests
         vespa.Evaluar(false, "Frenos");
         garaje.Aparcar(vespa);
 
-        var (moto, defectos) = Assert.Single(garaje.RevisarTodos(new RevisionMoto()));
+        (Moto moto, IReadOnlyList<string> defectos) = Assert.Single(garaje.RevisarTodos(new RevisionMoto()));
 
         Assert.Same(vespa, moto);
         Assert.Contains("Frenos", Assert.Single(defectos), StringComparison.Ordinal);
