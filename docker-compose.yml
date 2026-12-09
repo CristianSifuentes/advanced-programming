@@ -1,6 +1,6 @@
 # Avanzado 06 · MySQL local para la demostración de la lección 6.
 #   docker compose up -d
-#   export AUTOSHOP_MYSQL="Server=localhost;Port=3306;Database=autoshop;User ID=autoshop;Password=autoshop-dev"
+#   export AUTOSHOP_MYSQL="Server=localhost;Port=3306;Database=autoshop;User ID=autoshop_app;Password=autoshop-app-dev"
 #   dotnet run --project src/AutoShop.App -- 6
 # Credenciales SOLO de desarrollo local. En cualquier otro entorno, secretos fuera del repositorio.
 services:
@@ -15,6 +15,10 @@ services:
       - "3306:3306"
     volumes:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # Avanzado 21 · El usuario de la aplicación, con los permisos justos. La aplicación se conecta con él; el
+      # usuario "autoshop" (dueño del esquema) queda para administrar. Los scripts solo se ejecutan al CREAR el
+      # contenedor: con uno anterior, 'docker compose down' y 'up' de nuevo.
+      - ./database/permisos.sql:/docker-entrypoint-initdb.d/02-permisos.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uautoshop", "-pautoshop-dev"]
       interval: 5s

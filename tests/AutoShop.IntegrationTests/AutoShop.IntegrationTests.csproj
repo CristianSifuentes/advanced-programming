@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Testcontainers.MySql" />
     <PackageReference Include="xunit" />
@@ -25,11 +26,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AutoShop.Store\AutoShop.Store.csproj" />
     <ProjectReference Include="..\..\src\AutoShop.Data\AutoShop.Data.csproj" />
+    <ProjectReference Include="..\..\src\AutoShop.Api\AutoShop.Api.csproj" />
   </ItemGroup>
 
   <!-- El MISMO esquema que usa docker-compose.yml: si el SQL de producción cambia, estos tests lo notan. -->
   <ItemGroup>
     <None Include="..\..\database\schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\permisos.sql" Link="permisos.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

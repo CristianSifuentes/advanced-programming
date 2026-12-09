@@ -28,23 +28,40 @@ public sealed class BaseDeDatosMySql : IAsyncLifetime
 {
     public const string Imagen = "mysql:8.4";
 
+    // Avanzado 21 · El contenedor se administra como root (crear el esquema y los usuarios, limpiar entre tests), pero
+    // el código que se prueba se conecta con el usuario de la APLICACIÓN, el de database/permisos.sql, con solo los
+    // permisos que necesita. Así un permiso que falta, o uno que sobra, sale aquí y no al desplegar.
     private readonly MySqlContainer _contenedor = new MySqlBuilder(Imagen)
         .WithDatabase("autoshop")
-        .WithUsername("autoshop")
+        .WithUsername("root")
         .WithPassword("autoshop-tests")
         .Build();
 
-    public string CadenaConexion => _contenedor.GetConnectionString();
+    public const string UsuarioAplicacion = "autoshop_app";
+
+    // Administración: solo para preparar y comprobar, nunca para el código que se prueba.
+    public string CadenaConexionAdmin => _contenedor.GetConnectionString();
+
+    // La que usan los repositorios en los tests: la misma cuenta y los mismos permisos que en producción.
+    public string CadenaConexion => new MySqlConnectionStringBuilder(CadenaConexionAdmin)
+    {
+        UserID = UsuarioAplicacion,
+        Password = "autoshop-app-dev",
+    }.ConnectionString;
 
     public async Task InitializeAsync()
     {
         await _contenedor.StartAsync();
 
-        string esquema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "schema.sql"));
-        ExecResult resultado = await _contenedor.ExecScriptAsync(esquema);   // el cliente mysql DENTRO del contenedor
-        if (resultado.ExitCode != 0)
+        // Los dos scripts que docker-compose ejecuta al crear la base de datos, en el mismo orden.
+        foreach (string script in (string[])["schema.sql", "permisos.sql"])
         {
-            throw new InvalidOperationException($"No se pudo crear el esquema: {resultado.Stderr}");
+            string sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, script));
+            ExecResult resultado = await _contenedor.ExecScriptAsync(sql);   // el cliente mysql DENTRO del contenedor
+            if (resultado.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"No se pudo ejecutar {script}: {resultado.Stderr}");
+            }
         }
     }
 
@@ -54,7 +71,7 @@ public sealed class BaseDeDatosMySql : IAsyncLifetime
     // a la que apunta una clave ajena, y con tan pocas filas la diferencia de velocidad no importa.
     public async Task LimpiarAsync()
     {
-        await using MySqlConnection conexion = new(CadenaConexion);
+        await using MySqlConnection conexion = new(CadenaConexionAdmin);
         await conexion.OpenAsync();
         await using MySqlCommand comando = new("DELETE FROM inspecciones; DELETE FROM vehiculos; DELETE FROM clientes;", conexion);
         await comando.ExecuteNonQueryAsync();
@@ -63,7 +80,7 @@ public sealed class BaseDeDatosMySql : IAsyncLifetime
     // Para comprobar qué hay en la base de datos SIN pasar por el repositorio que se está probando.
     public async Task<long> ContarAsync(string tabla)
     {
-        await using MySqlConnection conexion = new(CadenaConexion);
+        await using MySqlConnection conexion = new(CadenaConexionAdmin);
         await conexion.OpenAsync();
         await using MySqlCommand comando = new($"SELECT COUNT(*) FROM {tabla}", conexion);   // 'tabla' viene del test, no del usuario
         return Convert.ToInt64(await comando.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
