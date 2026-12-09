@@ -94,7 +94,9 @@ public static class Leccion33ExtensionMembers
         // Trampa: un operador de extensión NUNCA gana a uno que ya existe. Los enums ya tienen
         // E - E (resta los NÚMEROS y devuelve int), así que un 'operator -' de extensión se ignora sin aviso.
         Equipamiento soloAire = Equipamiento.AireAcondicionado;
+        #pragma warning disable IDE0008 // Avanzado 20: la lección enseña qué tipo infiere var
         var resta = soloAire - Equipamiento.TechoSolar;   // 1 - 32: el '-' predefinido, no RestaDeExtras
+        #pragma warning restore IDE0008
         // 1 - 32 en ushort da la vuelta: 65.536 - 31 = 65.505.
         Console.WriteLine($"Aire - TechoSolar con un 'operator -' de extensión declarado → {resta} ({resta.GetType().Name}): ganó el predefinido");
         Console.WriteLine($"Lo que se quería (quitar bits): {soloAire & ~Equipamiento.TechoSolar}");

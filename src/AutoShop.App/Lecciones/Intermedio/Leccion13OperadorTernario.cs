@@ -94,7 +94,9 @@ public static class Leccion13OperadorTernario
         bool prefiereDosRuedas = true;
 
         // a) Tipo "natural": una rama se convierte a la otra (int → decimal). Aquí 'var' es decimal.
+        #pragma warning disable IDE0008 // Avanzado 20: la lección enseña qué tipo infiere var
         var potencia = prefiereDosRuedas ? 81 : 184.5m;
+        #pragma warning restore IDE0008
         Console.WriteLine($"var con int y decimal → {potencia.GetType().Name}");
 
         // b) Coche y Moto no se convierten una en otra: no hay tipo natural.

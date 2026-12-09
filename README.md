@@ -16,7 +16,7 @@ dotnet run --project src/AutoShop.App
 - La herramienta nativa (lección 18): `dotnet publish src/AutoShop.Cli -c Release` (hace falta el compilador de C++ de la plataforma: Xcode en macOS).
 - La API en tiempo real (lección 15): `dotnet run --project src/AutoShop.Api` y abrir http://localhost:5080.
 - `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`.
-- El proyecto compila con `Nullable` y `TreatWarningsAsErrors`: un aviso es un error.
+- El proyecto compila con `Nullable`, `TreatWarningsAsErrors` y `EnforceCodeStyleInBuild`: un aviso, también de estilo, es un error.
 
 ## Ramas
 
@@ -35,6 +35,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | [tests/AutoShop.IntegrationTests/](tests/AutoShop.IntegrationTests/) | Pruebas de integración con MySQL en Docker (Testcontainers, lección 10) |
 | [benchmarks/AutoShop.Benchmarks/](benchmarks/AutoShop.Benchmarks/) | Mediciones con BenchmarkDotNet (lección 5) |
 | `Directory.Build.props` / `.targets` / `Directory.Packages.props` | Configuración común y versiones centralizadas de NuGet |
+| `.editorconfig` | Convención de estilo comprobada al compilar (lección 20) |
 
 ## Contenido
 
@@ -75,6 +76,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 18. [Native AOT](#18-native-aot)
 
 19. [Thread pool starvation](#19-thread-pool-starvation)
+
+20. [var o tipo concreto](#20-var-o-tipo-concreto)
 
 ---
 
@@ -567,6 +570,45 @@ Matices respecto al artículo:
 | `await` en un método que no es `async` (la tentación es cambiarlo por `.Result`) | CS4032 |
 | `await` dentro de un `lock` | CS1996 |
 | Llamar a un método async sin `await` ni guardar el `Task` | CS4014 |
+
+---
+
+## 20. var o tipo concreto
+
+`var` no es `dynamic`: el compilador pone el tipo de la expresión de la derecha y el IL es el mismo. La discusión es de lectura y de mantenimiento. Este proyecto ya escribía el tipo a la izquierda y `new()` a la derecha desde el curso intermedio. Ahora esa convención está **escrita y la comprueba el compilador**:
+
+- [.editorconfig](.editorconfig) activa IDE0008 (usa tipo explícito) e IDE0090 (usa `new()`) como avisos.
+- `EnforceCodeStyleInBuild`, en `Directory.Build.props`, hace que esos avisos salgan al compilar.
+- Con `TreatWarningsAsErrors`, un `var` fuera de sitio no compila.
+
+Al activarlo salieron 12 usos, y cada uno se resolvió así:
+
+| Caso | Qué se hizo |
+|---|---|
+| Tests con `var` en deconstrucciones y resultados | Tipo explícito, que además documenta qué devuelve `RevisarTodos` |
+| `new Document()` / `new Coche { ... }` | `new()` |
+| Lecciones que enseñan precisamente qué infiere `var` (tipo natural de una lambda, rama de un ternario, `dynamic`, tuplas, operadores) | Se quedan con `var` y un `#pragma` que dice por qué, línea a línea |
+| La propia lección 20 | Una sección de `.editorconfig` solo para ese archivo |
+
+Demostración en [Avanzado20Var.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado20Var.cs) · pruebas en [ConvencionCodigoTests.cs](tests/AutoShop.Tests/Avanzado/ConvencionCodigoTests.cs). Las pruebas protegen la configuración: si alguien bajase la severidad, la convención dejaría de comprobarse sin que nada fallara.
+
+Lo que enseña la demo:
+1. `var` toma el tipo **estático**: `Buscar` devuelve `VehiculoMotorizado?` aunque el objeto sea un `Coche`, y `var horas = 7 / 2` es `int`.
+2. El tipo explícito es un **contrato**: `IReadOnlyList<T>` frente a `List<T>` cambia qué se puede hacer y qué sobrecarga se elige.
+3. El argumento más fuerte es un **cambio de tipo silencioso**. Si `Buscar` pasa a `BuscarAsync` y se olvida el `await`, con `var` sigue compilando: la variable es un `Task`, nunca es `null`, y el código dice "existe" para una matrícula que no existe. Con el tipo explícito es CS0029 en esa línea.
+4. `var` declara la variable como **anulable** (`string?`): asignarle `null` no avisa.
+
+Matiz respecto al artículo: lo importante es que haya una convención y que la compruebe la máquina. "`var` cuando el tipo es evidente" también se puede expresar en `.editorconfig`. Lo que no se defiende es la mezcla.
+
+| Regla | Error |
+|---|---|
+| `var cliente = null;` | CS0815 |
+| `var cliente;` | CS0818 |
+| `var horas = { 1, 2 };` | CS0820 |
+| `var total = 0; total += presupuesto.Total;` | CS0266 |
+| Tipo explícito y `await` olvidado | CS0029 |
+| `string matricula = ...; matricula = null;` | CS8600 |
+| `var` fuera de las excepciones (convención del proyecto) | IDE0008 |
 
 ---
 

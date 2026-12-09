@@ -47,7 +47,9 @@ public static class Avanzado03Lambdas
         Action saludo = () => Console.WriteLine("  sin parámetros: ()");
         Func<int, int, int> soloElPrimero = (a, _) => a;                          // descarte: el parámetro no se usa
 
+        #pragma warning disable IDE0008 // Avanzado 20: la lección enseña el tipo natural que infiere var
         var mitad = (decimal x) => x / 2;                                         // tipo natural: Func<decimal, decimal>
+        #pragma warning restore IDE0008
         var horas = (decimal tarifa, int horasTrabajo = 1) => tarifa * horasTrabajo;   // C# 12: valor por defecto
 
         saludo();

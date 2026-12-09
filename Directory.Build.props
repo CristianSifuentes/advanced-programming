@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest</AnalysisLevel>
+    <!-- Avanzado 20 · Las reglas de estilo de .editorconfig (var o tipo concreto) también se comprueban al compilar. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!--
       Avanzado 14 · Antes 'true': modo invariante, sin datos de culturas (más pequeño, pero todo se formatea como en
       inglés neutro y crear CultureInfo("es-ES") falla). Para localizar hacen falta los datos de ICU.
