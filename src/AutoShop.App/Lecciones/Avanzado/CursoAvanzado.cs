@@ -38,6 +38,7 @@ public static class CursoAvanzado
         (20, "var o tipo concreto", Avanzado20Var.EjecutarAsync),
         (21, "Utilidad de los tests de integración", Avanzado21UtilidadTestsIntegracion.EjecutarAsync),
         (22, "ValueTask", Avanzado22ValueTask.EjecutarAsync),
+        (23, "Channels", Avanzado23Channels.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
