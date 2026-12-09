@@ -15,7 +15,7 @@ dotnet run --project src/AutoShop.App
 - `dotnet run` ejecuta las lecciones del curso avanzado en orden. Para una sola: `dotnet run --project src/AutoShop.App -- 7` (se pueden pasar varios números). Con `-- intermedio` se ejecutan las demostraciones del curso intermedio.
 - La herramienta nativa (lección 18): `dotnet publish src/AutoShop.Cli -c Release` (hace falta el compilador de C++ de la plataforma: Xcode en macOS).
 - La API en tiempo real (lección 15): `dotnet run --project src/AutoShop.Api` y abrir http://localhost:5080.
-- `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`.
+- `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`. Las pruebas de humo (lección 21) no necesitan Docker y pueden apuntar a una API desplegada con `AUTOSHOP_API_URL`.
 - El proyecto compila con `Nullable`, `TreatWarningsAsErrors` y `EnforceCodeStyleInBuild`: un aviso, también de estilo, es un error.
 
 ## Ramas
@@ -32,7 +32,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
 | [tests/AutoShop.Tests/](tests/AutoShop.Tests/) | Pruebas unitarias xUnit + Moq |
-| [tests/AutoShop.IntegrationTests/](tests/AutoShop.IntegrationTests/) | Pruebas de integración con MySQL en Docker (Testcontainers, lección 10) |
+| [tests/AutoShop.IntegrationTests/](tests/AutoShop.IntegrationTests/) | Pruebas de integración con MySQL en Docker (Testcontainers, lección 10), permisos y pruebas de humo de la API (lección 21) |
 | [benchmarks/AutoShop.Benchmarks/](benchmarks/AutoShop.Benchmarks/) | Mediciones con BenchmarkDotNet (lección 5) |
 | `Directory.Build.props` / `.targets` / `Directory.Packages.props` | Configuración común y versiones centralizadas de NuGet |
 | `.editorconfig` | Convención de estilo comprobada al compilar (lección 20) |
@@ -78,6 +78,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 19. [Thread pool starvation](#19-thread-pool-starvation)
 
 20. [var o tipo concreto](#20-var-o-tipo-concreto)
+
+21. [Utilidad de los tests de integración](#21-utilidad-de-los-tests-de-integración)
 
 ---
 
@@ -609,6 +611,47 @@ Matiz respecto al artículo: lo importante es que haya una convención y que la 
 | Tipo explícito y `await` olvidado | CS0029 |
 | `string matricula = ...; matricula = null;` | CS8600 |
 | `var` fuera de las excepciones (convención del proyecto) | IDE0008 |
+
+---
+
+## 21. Utilidad de los tests de integración
+
+La tesis del artículo es que hacen falta los dos tipos de tests. Los unitarios prueban la lógica con dobles. Los de integración prueban que el sistema **funciona donde se ejecuta**. Su ejemplo es que los unitarios pasan, se despliega, y la aplicación no tiene permiso sobre una tabla. Aquí ese ejemplo **pasó de verdad**.
+
+Hasta ahora los tests de integración se conectaban a MySQL con el usuario dueño del esquema. Se añadió [database/permisos.sql](database/permisos.sql), con un usuario de aplicación `autoshop_app` y los permisos justos, y los tests pasaron a conectarse con él:
+
+| | Tests unitarios | Tests de integración |
+|---|---|---|
+| Primer borrador de permisos (SELECT en `vehiculos` y `clientes`, INSERT en `inspecciones`) | 378 ✓ | **13 de 18 ✗**: `INSERT, UPDATE command denied ... for table 'vehiculos'` |
+| Permisos derivados del SQL real (`INSERT ... ON DUPLICATE KEY UPDATE` necesita también UPDATE) | 378 ✓ | 18 ✓ |
+
+Sin esos tests, el fallo habría salido en producción con el primer vehículo registrado.
+
+| Dónde | Qué muestra |
+|---|---|
+| [permisos.sql](database/permisos.sql) | Usuario de aplicación: SELECT, INSERT y UPDATE en `clientes` y `vehiculos`; SELECT e INSERT en `inspecciones`. Sin DELETE, sin reescribir el historial y sin DDL. `docker-compose.yml` lo ejecuta tras el esquema. |
+| [BaseDeDatosMySql.cs](tests/AutoShop.IntegrationTests/BaseDeDatosMySql.cs) | El contenedor se administra como root (esquema, usuarios, limpieza), pero `CadenaConexion`, la que usan los repositorios, es la de `autoshop_app` |
+| [PermisosMySqlTests.cs](tests/AutoShop.IntegrationTests/PermisosMySqlTests.cs) | Lo que la aplicación no necesita lo rechaza la base de datos (DELETE, UPDATE del historial, DROP, ALTER, CREATE, `mysql.user`), y `SHOW GRANTS` debe dar la lista **exacta**, para que un permiso de más se tenga que explicar |
+| [Despliegue/](tests/AutoShop.IntegrationTests/Despliegue/) | Pruebas de humo de la API (pantalla, cola, diagnóstico, 404, negociación de SignalR). Se ejecutan en memoria por defecto, o contra un entorno real con `AUTOSHOP_API_URL`. |
+
+```bash
+dotnet test tests/AutoShop.IntegrationTests --filter Categoria=Humo
+AUTOSHOP_API_URL=http://localhost:5080 dotnet test tests/AutoShop.IntegrationTests --filter Categoria=Humo
+```
+
+El artículo describe dos maneras de probar un entorno. Una es un proyecto aparte que se lanza tras desplegar. La otra son pruebas en el pipeline contra el despliegue nuevo antes de pasarle tráfico (blue/green). Con el objetivo configurable, las mismas pruebas sirven para las dos. En CI se ejecutan en memoria con cada cambio, así que no se quedan desfasadas, y el pipeline las repite contra el entorno.
+
+Demostración en [Avanzado21UtilidadTestsIntegracion.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado21UtilidadTestsIntegracion.cs). Lanza la API dos veces con el mismo código: una sin `wwwroot`, como una publicación incompleta, y otra con él. Pasa las mismas comprobaciones a las dos y solo la segunda sirve la pantalla. Con `AUTOSHOP_MYSQL` intenta además un DELETE y un DROP como `autoshop_app` y muestra el rechazo.
+
+Matices respecto al artículo:
+- "Solo tests de integración" es tentador en un proyecto pequeño, pero un fallo dice que algo va mal, no qué. Aquí hay 378 tests unitarios en menos de medio segundo y 32 de integración en segundos, cada uno con su papel.
+- Las pruebas contra un entorno compartido deben ser de solo lectura o sin efectos.
+- Con un contenedor local creado antes de esta lección, los scripts de inicio no se vuelven a ejecutar. Hay que hacer `docker compose down` y luego `up`.
+
+| Regla | Error |
+|---|---|
+| Un parámetro de constructor del test que ningún fixture proporciona | xUnit1041 |
+| Un fixture cuyo constructor pide algo que xUnit no sabe dar | En ejecución: *unresolved constructor arguments* |
 
 ---
 
