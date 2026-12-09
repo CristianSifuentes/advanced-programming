@@ -85,6 +85,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 23. [Channels](#23-channels)
 
+24. [Qué hace la CPU con código síncrono y asíncrono](#24-qué-hace-la-cpu-con-código-síncrono-y-asíncrono)
+
 ---
 
 ## 1. Delegados
@@ -730,6 +732,41 @@ Matices respecto al artículo:
 | Leer desde un `ChannelWriter` (escritor y lector son tipos distintos) | CS1061 |
 | `await foreach` directamente sobre un `ChannelReader` (hay que usar `ReadAllAsync()`) | CS8411 |
 | Descartar el `ValueTask` de `WriteAsync` | CA2012 |
+
+---
+
+## 24. Qué hace la CPU con código síncrono y asíncrono
+
+El artículo explica sin medirlo que una petición pasa casi todo su tiempo **esperando** (base de datos, red) y que esperar no usa CPU. Con código síncrono, el hilo se queda parado. Con `await`, el hilo vuelve al pool y el sistema operativo avisa al terminar (epoll en Linux, kqueue en macOS, IOCP en Windows). Aquí **se mide**: la demo levanta un Kestrel de verdad y lanza 200 peticiones a la vez contra cuatro versiones de un endpoint. Para cada una toma la CPU y los hilos del proceso con `InstantaneaProceso`, desde un hilo propio, como aprendimos en la lección 19.
+
+Resultados en un Apple M2 (8 núcleos), con 100 ms de espera o 5 ms de cálculo por petición:
+
+| Escenario | Tiempo | Pet/s | CPU gastada | Hilos del pool |
+|---|---|---|---|---|
+| E/S con `await Task.Delay` | 118 ms | 1.693 | 73 ms | 4 → 9 |
+| E/S con `Thread.Sleep` (bloqueando) | 2.126 ms | 94 | 527 ms | 9 → 28 |
+| CPU síncrona | 132 ms | 1.513 | 872 ms | 28 → 28 |
+| CPU envuelta en `await Task.Run` | 132 ms | 1.514 | 934 ms | 28 → 28 |
+
+- **E/S**: la versión asíncrona termina en lo que dura la espera, con unos pocos hilos. La bloqueante es **18 veces más lenta** mientras el pool crea hilos (lección 19). También gasta **7 veces más CPU**, no menos: crear hilos y cambiar entre ellos también es trabajo.
+- **CPU**: aquí la CPU es el límite (200 × 5 ms repartidos entre 8 núcleos ≈ 125 ms). Async no la hace más rápida, y `Task.Run` dentro de un servidor solo añade un salto de hilo y algo más de CPU.
+
+| Dónde | Qué muestra |
+|---|---|
+| [InstantaneaProceso.cs](src/AutoShop.Api/Diagnostico/InstantaneaProceso.cs) | Foto del proceso: CPU acumulada, hilos del proceso y del pool, memoria y recolecciones. `PorcentajeCpuDesde` da el porcentaje como lo muestra `top`. |
+| `GET /diagnostico/proceso` | La misma foto desde la API, junto a `/diagnostico/threadpool` (lección 19) |
+| [Avanzado24CpuSincronoAsincrono.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado24CpuSincronoAsincrono.cs) | La carga y la tabla de arriba |
+| [CpuSincronoAsincronoTests.cs](tests/AutoShop.Tests/Avanzado/CpuSincronoAsincronoTests.cs) | Esperar no gasta CPU y calcular sí. Esta colección se ejecuta sin paralelismo, porque la CPU es del proceso entero y la de otros tests se colaría en la medida. |
+
+Matices respecto al artículo:
+- Async no hace más rápido el código: hace que el servidor no se quede sin hilos mientras espera. Si la CPU está de verdad al 100 %, el problema es otro (el algoritmo, la serialización...) y async no lo arregla.
+- `Task.Run` tiene sentido para sacar trabajo del hilo de una interfaz gráfica. En ASP.NET Core no hay hilo de interfaz que liberar.
+- Esto cierra el recorrido de la asincronía: lección 7 (async/await), 19 (el pool), 22 (`ValueTask`), 23 (`Channels`) y 24 (la CPU).
+
+| Regla | Error |
+|---|---|
+| `Task.Run(...)` sin `await`: nadie espera ni su resultado ni sus errores | CS4014 |
+| Bloquear o envolver en `Task.Run` | Ninguno: compila, y por eso hay que medir |
 
 ---
 
