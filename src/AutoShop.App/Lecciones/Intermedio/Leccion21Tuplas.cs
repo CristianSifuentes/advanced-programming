@@ -52,7 +52,7 @@ public static class Leccion21Tuplas
         Console.WriteLine($"moderna.Anio = 1985 → {moderna}");
 
         // Al ser struct, asignar COPIA (lección 23, valor frente a referencia).
-        var copia = moderna;
+        (string Marca, string Modelo, int Anio) copia = moderna;
         copia.Marca = "Bultaco";
         Console.WriteLine($"Tras cambiar la copia: original {moderna.Marca}, copia {copia.Marca}");
 
@@ -67,7 +67,9 @@ public static class Leccion21Tuplas
 
         // El artículo dice "máximo 8 elementos". Con la sintaxis (…) no hay límite práctico:
         // a partir del 8.º, el compilador anida otra tupla en el campo Rest.
+        #pragma warning disable IDE0008 // Avanzado 20: escribir el tipo de 10 elementos no aporta nada
         var diez = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        #pragma warning restore IDE0008
         Console.WriteLine($"Tupla de 10: Item10 = {diez.Item10} · tipo de Rest: {diez.Rest.GetType().Name}");
     }
 
@@ -103,7 +105,9 @@ public static class Leccion21Tuplas
         Moto moto = new("Honda", "CB650R", 210m, 2, 94m, "Gasolina", 649);
 
         // a) Una clase con Deconstruct (Vehiculo, en este proyecto).
+        #pragma warning disable IDE0008 // Avanzado 20: la lección enseña la deconstrucción con var
         var (marca, modelo) = moto;
+        #pragma warning restore IDE0008
         Console.WriteLine($"var (marca, modelo) = moto → {marca} / {modelo}");
 
         (string m, _, decimal maxima) = moto;   // la sobrecarga de 3; '_' descarta el modelo
