@@ -13,6 +13,7 @@ dotnet run --project src/AutoShop.App
 ```
 
 - `dotnet run` ejecuta las lecciones del curso avanzado en orden. Para una sola: `dotnet run --project src/AutoShop.App -- 7` (se pueden pasar varios números). Con `-- intermedio` se ejecutan las demostraciones del curso intermedio.
+- La herramienta nativa (lección 18): `dotnet publish src/AutoShop.Cli -c Release` (hace falta el compilador de C++ de la plataforma: Xcode en macOS).
 - La API en tiempo real (lección 15): `dotnet run --project src/AutoShop.Api` y abrir http://localhost:5080.
 - `dotnet test` incluye los tests de integración (lección 10), que arrancan MySQL en Docker: hace falta Docker en marcha. Sin Docker: `dotnet test --filter Categoria!=Integracion`.
 - El proyecto compila con `Nullable` y `TreatWarningsAsErrors`: un aviso es un error.
@@ -26,6 +27,7 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 | [src/AutoShop.Store/](src/AutoShop.Store/) | Biblioteca del dominio: vehículos, piezas, clientes y el taller |
 | [src/AutoShop.Data/](src/AutoShop.Data/) | Acceso a datos con MySQL (lección 6); esquema en [database/](database/) |
 | [src/AutoShop.Externos/](src/AutoShop.Externos/) | Servicios externos por HTTP: cliente tipado con `IHttpClientFactory` y resiliencia (lección 13) |
+| [src/AutoShop.Cli/](src/AutoShop.Cli/) | Herramienta de línea de comandos `autoshop` publicada con Native AOT (lección 18) |
 | [src/AutoShop.Api/](src/AutoShop.Api/) | API web con minimal APIs y un hub de SignalR; pantalla de la sala de espera en `wwwroot` (lección 15) |
 | [src/AutoShop.App/Lecciones/Avanzado/](src/AutoShop.App/Lecciones/Avanzado/) | Una clase por lección del curso avanzado (`AvanzadoNN*.cs`) y el menú `CursoAvanzado` |
 | [src/AutoShop.App/Lecciones/Intermedio/](src/AutoShop.App/Lecciones/Intermedio/) | Las lecciones del curso intermedio, tal como quedaron |
@@ -69,6 +71,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 16. [Comparar objetos](#16-comparar-objetos)
 
 17. [Logs](#17-logs)
+
+18. [Native AOT](#18-native-aot)
 
 ---
 
@@ -492,6 +496,40 @@ Matices respecto al artículo: plantilla, nunca interpolación (con `$"..."` la 
 | Método `[LoggerMessage]` sin `partial` | CS0501 + LOGGEN006 |
 | Sin parámetro `ILogger` | LOGGEN004 |
 | La plantilla usa un nombre que no es ningún parámetro | LOGGEN010 |
+
+---
+
+## 18. Native AOT
+
+El taller tiene ahora una herramienta de línea de comandos, **`autoshop`**, publicada con **Native AOT**: el código se compila a máquina al publicar, no al ejecutar. El resultado es un único ejecutable de unos 7 MB que no necesita .NET instalado y arranca en unos 25 ms. Usa el mismo dominio que la API: normaliza y ordena matrículas, calcula presupuestos en el idioma pedido y consulta el catálogo de campañas con el cliente HTTP de la lección 13.
+
+```bash
+dotnet publish src/AutoShop.Cli -c Release
+src/AutoShop.Cli/bin/Release/net11.0/osx-arm64/publish/autoshop presupuesto "Seat León" Frenos=82.5 Aceite=27.5 --descuento 0.1 --idioma en-GB
+```
+
+La carpeta `osx-arm64` cambia según la plataforma en la que se publica. Demostración en [Avanzado18NativeAot.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado18NativeAot.cs) · pruebas en [NativeAotTests.cs](tests/AutoShop.Tests/Avanzado/NativeAotTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [AutoShop.Cli.csproj](src/AutoShop.Cli/AutoShop.Cli.csproj) | `PublishAot`, `OptimizationPreference=Size` y `StackTraceSupport=false` para un binario pequeño |
+| [ComandosTaller.cs](src/AutoShop.Cli/ComandosTaller.cs) | Comandos analizados con patrones de lista (sin librerías basadas en reflexión), códigos de salida 0/1/2 y `TextWriter` inyectados para poder probarlos |
+| `AutoShop.Store` / `AutoShop.Externos` | `IsAotCompatible`: los analizadores de recorte y AOT avisan **al compilar** |
+| `Reportes.MarcaDesdeDinamico` / `FichaFabricante` | Usan `dynamic` (curso intermedio): ahora lo declaran con `[RequiresDynamicCode]` y `[RequiresUnreferencedCode]`, y el aviso llega a quien los llame |
+| `JsonCampanas` (lección 13) | JSON con generación de código: funciona igual con JIT y en AOT |
+
+Matices respecto al artículo:
+- AOT se decide por ejecutable, no por solución. La API sigue con JIT (SignalR y el conector de MySQL usan reflexión); a las bibliotecas solo se les pide ser compatibles.
+- Lo valioso son los analizadores. Con `TreatWarningsAsErrors`, un uso incompatible no compila, en vez de fallar en producción.
+- Se publica un binario por plataforma.
+- La demo mide el arranque del binario nativo frente al mismo `autoshop.dll` ejecutado con `dotnet`.
+
+| Regla (proyecto con `IsAotCompatible`) | Error |
+|---|---|
+| `JsonSerializer.Serialize(obj)` sin contexto generado | IL2026 + IL3050 |
+| `tipo.GetMethod("...")` sobre un `Type` sin `[DynamicallyAccessedMembers]` | IL2070 |
+| `Type.GetType(nombre)` con un nombre que no se conoce al compilar | IL2057 |
+| Generar código al ejecutar (`Reflection.Emit`, `dynamic`) | IL3050 |
 
 ---
 
