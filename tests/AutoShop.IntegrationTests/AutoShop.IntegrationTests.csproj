@@ -30,6 +30,7 @@
   <!-- El MISMO esquema que usa docker-compose.yml: si el SQL de producción cambia, estos tests lo notan. -->
   <ItemGroup>
     <None Include="..\..\database\schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\database\permisos.sql" Link="permisos.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
