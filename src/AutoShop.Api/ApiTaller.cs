@@ -1,3 +1,4 @@
+using AutoShop.Api.Diagnostico;
 using AutoShop.Api.TiempoReal;
 using AutoShop.Store;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,6 +22,9 @@ public static class ApiTaller
             sp.GetRequiredService<ILogger<ServicioInspeccion>>()));
         builder.Services.AddSingleton<TallerEnVivo>();
         builder.Services.AddHostedService<PuenteTallerSignalR>();
+        // Avanzado 19: la misma instancia es el servicio en segundo plano y la que lee el endpoint de diagnóstico.
+        builder.Services.AddSingleton<SondaThreadPool>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<SondaThreadPool>());
         builder.Services.AddSignalR();
 
         // Avanzado 17 · En desarrollo, consola legible; fuera de él, una línea JSON por log con todas sus propiedades
@@ -62,6 +66,11 @@ public static class ApiTaller
                     ? TypedResults.Ok($"{vehiculo.Marca} {vehiculo.Modelo}")
                     : TypedResults.NoContent(),
                 cancelacion));
+
+        // Avanzado 19: estado del thread pool. Mide en el momento (la sonda en segundo plano mide cada segundo y avisa
+        // en los logs). Un balanceador o una alerta pueden leerlo para detectar el hambre antes que los usuarios.
+        app.MapGet("/diagnostico/threadpool", async (CancellationToken cancelacion) =>
+            TypedResults.Ok(await ThreadPoolDiagnostico.MedirAsync(cancelacion)));
 
         app.MapPost("/inspecciones/{matricula}", async Task<Results<Ok<InspeccionDto>, NotFound<string>>> (string matricula, PeticionInspeccion peticion, TallerEnVivo taller, CancellationToken cancelacion) =>
         {

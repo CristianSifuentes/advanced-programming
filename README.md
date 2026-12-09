@@ -74,6 +74,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 18. [Native AOT](#18-native-aot)
 
+19. [Thread pool starvation](#19-thread-pool-starvation)
+
 ---
 
 ## 1. Delegados
@@ -530,6 +532,41 @@ Matices respecto al artículo:
 | `tipo.GetMethod("...")` sobre un `Type` sin `[DynamicallyAccessedMembers]` | IL2070 |
 | `Type.GetType(nombre)` con un nombre que no se conoce al compilar | IL2057 |
 | Generar código al ejecutar (`Reflection.Emit`, `dynamic`) | IL3050 |
+
+---
+
+## 19. Thread pool starvation
+
+Cuando el código **bloquea** un hilo del thread pool esperando algo asíncrono (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`), ese hilo no hace nada pero tampoco vuelve al pool. Con suficiente carga, el pool se queda sin hilos libres. Las peticiones nuevas, y las continuaciones de las que ya esperaban, quedan en cola. La API va lentísima con la CPU casi ociosa.
+
+La demo lanza 100 búsquedas contra el repositorio con latencia de la lección 7, primero bloqueando y luego con `await`:
+
+| | Tiempo | Hilos del pool | Peor espera de un trabajo nuevo |
+|---|---|---|---|
+| `.GetAwaiter().GetResult()` | ~730 ms | 2 → 32 | ~580 ms (Hambriento) |
+| `await` | ~104 ms | sin cambios | ~1 ms (Sano) |
+
+Con 200 peticiones, la versión que bloquea tardó 38 segundos: el pool añade hilos poco a poco.
+
+Demostración en [Avanzado19ThreadPoolStarvation.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado19ThreadPoolStarvation.cs) · pruebas en [ThreadPoolStarvationTests.cs](tests/AutoShop.Tests/Avanzado/ThreadPoolStarvationTests.cs).
+
+| Dónde | Qué muestra |
+|---|---|
+| [SondaThreadPool.cs](src/AutoShop.Api/Diagnostico/SondaThreadPool.cs) | `ThreadPoolDiagnostico` encola un trabajo vacío en la cola global (`UnsafeQueueUserWorkItem`, `preferLocal: false`) y mide cuánto tarda en empezar. El resultado se clasifica en Sano, Lento o Hambriento. |
+| `SondaThreadPool` | `BackgroundService` de la API que mide cada segundo y registra el evento 1101 si el pool no está sano. Corre en su **propio hilo** (`LongRunning`) para que el hambre que vigila no la deje esperando en la cola. |
+| `GET /diagnostico/threadpool` | El estado en el momento, para alertas o balanceadores |
+| `TallerEnVivo` (lección 15) | Ya usaba `SemaphoreSlim.WaitAsync` en vez de `lock` + `.Wait()`: nunca bloquea un hilo del pool |
+
+Matices respecto al artículo:
+- `ThreadPool.SetMinThreads` alto es una venda. Cada hilo cuesta memoria y cambios de contexto. La solución es no bloquear.
+- Desde .NET 6, el pool detecta los bloqueos de `Task.Wait` y `.Result` e inyecta hilos más deprisa, pero el efecto sigue ahí. `Thread.Sleep` y un `lock` largo ni siquiera se detectan.
+- Una sonda que depende del pool no ve el hambre del pool. La primera versión de la demo usaba `await` para muestrear y no detectó nada, así que muestreo y sonda bloquean en un hilo dedicado, donde bloquear sí es correcto.
+
+| Regla | Error |
+|---|---|
+| `await` en un método que no es `async` (la tentación es cambiarlo por `.Result`) | CS4032 |
+| `await` dentro de un `lock` | CS1996 |
+| Llamar a un método async sin `await` ni guardar el `Task` | CS4014 |
 
 ---
 

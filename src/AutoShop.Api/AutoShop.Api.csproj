@@ -9,4 +9,8 @@
     <ProjectReference Include="..\AutoShop.Store\AutoShop.Store.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoShop.Tests" />
+  </ItemGroup>
+
 </Project>
