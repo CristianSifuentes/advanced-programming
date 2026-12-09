@@ -21,3 +21,7 @@ dotnet_diagnostic.IDE0007.severity = none
 
 csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
 dotnet_diagnostic.IDE0090.severity = warning
+
+# La lección 20 trata de var: es el único archivo donde se usa libremente.
+[src/AutoShop.App/Lecciones/Avanzado/Avanzado20Var.cs]
+dotnet_diagnostic.IDE0008.severity = none
