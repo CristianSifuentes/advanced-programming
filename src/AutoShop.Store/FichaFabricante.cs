@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Dynamic;
 using System.Globalization;
 
@@ -18,6 +19,10 @@ public sealed class FichaFabricante : DynamicObject
 {
     private readonly Dictionary<string, decimal> _datos = new(StringComparer.OrdinalIgnoreCase);
 
+    // Avanzado 18 · DynamicObject no es compatible con Native AOT (su constructor lleva [RequiresDynamicCode]): se
+    // declara aquí para que el aviso llegue a quien la cree. Para AOT existe el indexador tipado ficha["peso"]...
+    // pero el objeto sigue siendo un DynamicObject; una versión AOT sería una clase aparte sin esa base.
+    [RequiresDynamicCode("FichaFabricante hereda de DynamicObject, que necesita generar código al ejecutar.")]
     public FichaFabricante(string texto)
     {
         foreach (string par in texto.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
