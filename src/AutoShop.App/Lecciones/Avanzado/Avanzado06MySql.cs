@@ -17,7 +17,7 @@ namespace AutoShop.App.Lecciones.Avanzado;
 //
 // Para ejecutar esta lección (si no, se salta con instrucciones):
 //   docker compose up -d
-//   export AUTOSHOP_MYSQL="Server=localhost;Port=3306;Database=autoshop;User ID=autoshop;Password=autoshop-dev"
+//   export AUTOSHOP_MYSQL="Server=localhost;Port=3306;Database=autoshop;User ID=autoshop_app;Password=autoshop-app-dev"
 // ============================================================================
 public static class Avanzado06MySql
 {
