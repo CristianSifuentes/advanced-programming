@@ -22,6 +22,11 @@ dotnet_diagnostic.IDE0007.severity = none
 csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
 dotnet_diagnostic.IDE0090.severity = warning
 
+# Avanzado 22 · CA2012, "usa ValueTask correctamente": un ValueTask se espera UNA vez y en el sitio. Guardarlo y
+# esperarlo dos veces, leer .Result antes de que termine o descartarlo sin esperarlo puede dar resultados de OTRA
+# operación (si el origen reutiliza el objeto que hay detrás, IValueTaskSource). No viene activada por defecto.
+dotnet_diagnostic.CA2012.severity = warning
+
 # La lección 20 trata de var: es el único archivo donde se usa libremente.
 [src/AutoShop.App/Lecciones/Avanzado/Avanzado20Var.cs]
 dotnet_diagnostic.IDE0008.severity = none

@@ -48,7 +48,7 @@ public class HttpClientTests
     {
         ManejadorHttpFalso manejador = new(() => ManejadorHttpFalso.Estado(HttpStatusCode.InternalServerError));
 
-        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => Cliente(manejador).BuscarAsync("Seat", "León"));
+        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => Cliente(manejador).BuscarAsync("Seat", "León").AsTask());
 
         Assert.Equal(HttpStatusCode.InternalServerError, error.StatusCode);
     }
@@ -58,7 +58,7 @@ public class HttpClientTests
     {
         ManejadorHttpFalso manejador = new(() => ManejadorHttpFalso.Json("[]"));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Cliente(manejador).BuscarAsync("Seat", "León", new CancellationToken(canceled: true)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Cliente(manejador).BuscarAsync("Seat", "León", new CancellationToken(canceled: true)).AsTask());
         Assert.Empty(manejador.Peticiones);
     }
 
@@ -66,7 +66,7 @@ public class HttpClientTests
     [InlineData("", "León")]
     [InlineData("Seat", " ")]
     public async Task Buscar_ValidaLosArgumentos(string marca, string modelo) =>
-        await Assert.ThrowsAsync<ArgumentException>(() => Cliente(new ManejadorHttpFalso()).BuscarAsync(marca, modelo));
+        await Assert.ThrowsAsync<ArgumentException>(() => Cliente(new ManejadorHttpFalso()).BuscarAsync(marca, modelo).AsTask());
 
     // --- El registro real: IHttpClientFactory + resiliencia, cambiando solo el manejador del final ---
 
@@ -103,7 +103,7 @@ public class HttpClientTests
         ManejadorHttpFalso manejador = new(() => ManejadorHttpFalso.Estado(HttpStatusCode.BadRequest));
         using ServiceProvider contenedor = Contenedor(manejador);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => contenedor.GetRequiredService<ICatalogoCampanas>().BuscarAsync("Seat", "León"));
+        await Assert.ThrowsAsync<HttpRequestException>(() => contenedor.GetRequiredService<ICatalogoCampanas>().BuscarAsync("Seat", "León").AsTask());
         Assert.Single(manejador.Peticiones);   // un 400 no se arregla repitiendo
     }
 
@@ -140,7 +140,7 @@ public class HttpClientTests
 
     private sealed class CatalogoFalso : ICatalogoCampanas
     {
-        public Task<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default) =>
-            Task.FromResult<IReadOnlyList<CampanaRevision>>(modelo == "León" ? [new("R-1", marca, modelo, "Bomba de agua", new DateOnly(2026, 1, 1))] : []);
+        public ValueTask<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default) =>
+            ValueTask.FromResult<IReadOnlyList<CampanaRevision>>(modelo == "León" ? [new("R-1", marca, modelo, "Bomba de agua", new DateOnly(2026, 1, 1))] : []);
     }
 }

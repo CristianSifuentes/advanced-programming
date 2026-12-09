@@ -81,6 +81,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 21. [Utilidad de los tests de integración](#21-utilidad-de-los-tests-de-integración)
 
+22. [ValueTask](#22-valuetask)
+
 ---
 
 ## 1. Delegados
@@ -652,6 +654,43 @@ Matices respecto al artículo:
 |---|---|
 | Un parámetro de constructor del test que ningún fixture proporciona | xUnit1041 |
 | Un fixture cuyo constructor pide algo que xUnit no sabe dar | En ejecución: *unresolved constructor arguments* |
+
+---
+
+## 22. ValueTask
+
+`Task<T>` es una clase: cada llamada crea un objeto en el heap, aunque el resultado ya estuviera listo. `ValueTask<T>` es un struct que lleva dentro el resultado, si ya está, o un `Task` cuando hay que esperar. Compensa cuando el método **casi siempre termina sin esperar**, y en el taller hay un caso así: las campañas de revisión de un modelo cambian pocas veces al día, y se pregunta por los mismos modelos una y otra vez.
+
+- `ICatalogoCampanas.BuscarAsync` pasa a devolver `ValueTask<T>`. Quien llama sigue haciendo `await`; los tests que necesitan un `Task` usan `.AsTask()`.
+- [CatalogoCampanasEnCache.cs](src/AutoShop.Store/Campanas/CatalogoCampanasEnCache.cs) es una caché con caducidad (`TimeProvider`). Un acierto devuelve el resultado **dentro** del `ValueTask`, sin reservar memoria. Además:
+  - Ante cien peticiones simultáneas del mismo modelo con la caché vacía, se hace **una sola** consulta: se publica una promesa (`TaskCompletionSource`) antes de llamar.
+  - Los errores no se guardan.
+  - Quien cancela deja de esperar, pero no cancela la consulta para los demás (`WaitAsync`).
+- `AddCatalogoCampanas(..., cache: TimeSpan.FromMinutes(5))` la registra como singleton. El cliente HTTP tipado se pide a la factoría solo en cada fallo de caché, para no quedarse capturado.
+- En `.editorconfig` se activa **CA2012**, que no viene activada por defecto: un `ValueTask` mal usado no compila.
+
+Demostración en [Avanzado22ValueTask.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado22ValueTask.cs) · pruebas en [ValueTaskTests.cs](tests/AutoShop.Tests/Avanzado/ValueTaskTests.cs). Una de las pruebas comprueba con `GC.GetAllocatedBytesForCurrentThread` que 1.000 aciertos reservan **0 bytes**.
+
+Benchmark (`dotnet run -c Release --project benchmarks/AutoShop.Benchmarks -- --filter '*CacheCampanas*'`, Apple M2, ShortRun):
+
+| Método | Tiempo | Memoria |
+|---|---|---|
+| `Task.FromResult` solo | 11,4 ns | 72 B |
+| Devolver siempre el mismo `Task<T>` guardado | 4,8 ns | 0 B |
+| Acierto de caché con la interfaz en `Task<T>` | 60,5 ns | 72 B |
+| **Acierto de caché con `ValueTask<T>`** | **40,9 ns** | **0 B** |
+
+Matices respecto al artículo:
+- `ValueTask` no es "un `Task` más rápido". Si el método casi siempre espera de verdad, como una llamada HTTP sin caché, no gana nada. Además tiene reglas: esperarlo una vez, no leer `.Result` antes de que termine, y usar `.AsTask()` para combinarlo o guardarlo. Por eso `Task<T>` sigue siendo lo normal.
+- Si el resultado se repite siempre, guardar el `Task<T>` completado también evita la reserva, como muestra la segunda fila. `ValueTask` gana cuando el resultado cambia de una llamada a otra.
+- Lo caro de un acierto no es el `Task`, sino buscar en el diccionario (unos 40 ns). Los 72 bytes importan por volumen: menos basura significa menos recolecciones.
+
+| Regla | Error |
+|---|---|
+| Guardar un `ValueTask` y esperarlo dos veces | CA2012 |
+| `.Result` de un `ValueTask` que puede no haber terminado | CA2012 |
+| Llamarlo y descartarlo sin esperarlo | CA2012 |
+| `Task.WhenAll` con `ValueTask` (solución: `.AsTask()`) | CS1503 |
 
 ---
 

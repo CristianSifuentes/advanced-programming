@@ -30,7 +30,8 @@ public sealed class ClienteCampanasHttp(HttpClient http) : ICatalogoCampanas
 {
     private readonly HttpClient _http = http ?? throw new ArgumentNullException(nameof(http));
 
-    public async Task<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default)
+    // Avanzado 22 · 'async ValueTask<T>': el compilador genera la misma máquina de estados que con Task.
+    public async ValueTask<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(marca);
         ArgumentException.ThrowIfNullOrWhiteSpace(modelo);
