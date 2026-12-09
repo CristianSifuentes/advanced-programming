@@ -14,7 +14,13 @@ public sealed record CampanaRevision(string Codigo, string Marca, string Modelo,
 public interface ICatalogoCampanas
 {
     // Las campañas abiertas para ese modelo. Lista vacía si no hay ninguna (nunca null).
-    Task<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default);
+    //
+    // Avanzado 22 · ValueTask, no Task: la implementación con caché (CatalogoCampanasEnCache) responde casi siempre
+    // SIN esperar a nada, y un Task<T> para un resultado que ya se tiene es un objeto nuevo en el heap en cada
+    // llamada. ValueTask<T> es un struct que lleva el resultado dentro cuando ya está, y un Task solo cuando no.
+    // Quien llama no cambia: 'await catalogo.BuscarAsync(...)'. Lo que no puede hacer es guardarlo y esperarlo dos
+    // veces (ver la lección 22).
+    ValueTask<IReadOnlyList<CampanaRevision>> BuscarAsync(string marca, string modelo, CancellationToken cancelacion = default);
 }
 
 // El caso de uso: avisar al propietario si su vehículo tiene campañas pendientes.
