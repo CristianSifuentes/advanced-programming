@@ -1,0 +1,23 @@
+# Avanzado 20 · var o tipo concreto: la convención del proyecto, escrita y comprobada al compilar.
+# https://www.netmentor.es/entrada/var-vs-tipo-concreto
+#
+# Con EnforceCodeStyleInBuild (Directory.Build.props) y TreatWarningsAsErrors, una regla con severidad "warning"
+# rompe el build: la convención deja de depender de que alguien la recuerde en una revisión.
+root = true
+
+[*.cs]
+# Tipo explícito a la izquierda (IDE0008) y new() con tipo implícito a la derecha (IDE0090): el tipo se lee una vez,
+# siempre en el mismo sitio, y no depende de lo que devuelva la expresión de la derecha.
+#   Matricula matricula = Matricula.Parse(texto);     ✅
+#   List<Matricula> validas = [];                      ✅
+#   Presupuesto presupuesto = new() { ... };           ✅
+#   var matricula = Matricula.Parse(texto);           ❌ IDE0008
+# var sigue siendo obligatorio (y correcto) con tipos anónimos: ahí la regla no se aplica.
+csharp_style_var_for_built_in_types = false:warning
+csharp_style_var_when_type_is_apparent = false:warning
+csharp_style_var_elsewhere = false:warning
+dotnet_diagnostic.IDE0008.severity = warning
+dotnet_diagnostic.IDE0007.severity = none
+
+csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
+dotnet_diagnostic.IDE0090.severity = warning

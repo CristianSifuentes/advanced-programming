@@ -88,7 +88,9 @@ public static class Leccion14Dynamic
         Intentar("coche.DetalleEspecifico()", () => coche.DetalleEspecifico());
 
         // d) dynamic "contagia": el resultado de una operación dynamic también es dynamic.
+        #pragma warning disable IDE0008 // Avanzado 20: la lección enseña que var aquí es dynamic
         var marca = coche.Marca;   // 'var' aquí es dynamic, no string
+        #pragma warning restore IDE0008
         Intentar("marca.ToUpperr()  (var marca = coche.Marca)", () => marca.ToUpperr());
         // ¿Por qué compila ToUpperr (mal escrito)? Porque 'marca' es dynamic: el contagio llega hasta aquí.
         // Por eso conviene "salir" de dynamic cuanto antes, escribiendo el tipo:
