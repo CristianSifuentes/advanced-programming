@@ -1,4 +1,6 @@
 using AutoShop.Api.Diagnostico;
+using AutoShop.Api.Inspecciones;
+using AutoShop.Store.Canales;
 using AutoShop.Api.TiempoReal;
 using AutoShop.Store;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -25,6 +27,9 @@ public static class ApiTaller
         // Avanzado 19: la misma instancia es el servicio en segundo plano y la que lee el endpoint de diagnóstico.
         builder.Services.AddSingleton<SondaThreadPool>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<SondaThreadPool>());
+        // Avanzado 23: la cola acotada de inspecciones y su consumidor en segundo plano.
+        builder.Services.AddSingleton(new ColaInspecciones(builder.Configuration.GetValue("Inspecciones:Capacidad", 20)));
+        builder.Services.AddHostedService<TrabajadorInspecciones>();
         builder.Services.AddSignalR();
 
         // Avanzado 17 · En desarrollo, consola legible; fuera de él, una línea JSON por log con todas sus propiedades
@@ -72,6 +77,25 @@ public static class ApiTaller
         app.MapGet("/diagnostico/threadpool", async (CancellationToken cancelacion) =>
             TypedResults.Ok(await ThreadPoolDiagnostico.MedirAsync(cancelacion)));
 
+        // Avanzado 23 · Encolar en vez de esperar: 202 Accepted al momento; el resultado llega por SignalR.
+        // Con la cola llena, 503 + Retry-After (contrapresión): mejor decir "ahora no" que acumular sin límite.
+        app.MapPost("/inspecciones/{matricula}/cola", async Task<Results<Accepted<SolicitudAceptada>, NotFound<string>, StatusCodeHttpResult>> (
+            string matricula, PeticionInspeccion peticion, TallerEnVivo taller, ColaInspecciones cola, TimeProvider reloj, HttpResponse respuesta, CancellationToken cancelacion) =>
+        {
+            if (await taller.EnExclusivaAsync((repositorio, _) => repositorio.Buscar(matricula), cancelacion) is null)
+            {
+                return TypedResults.NotFound($"No hay ningún vehículo con matrícula {matricula}.");
+            }
+
+            if (!cola.TryEncolar(new SolicitudInspeccion(matricula, peticion.Defectos ?? [], peticion.Email, reloj.GetUtcNow())))
+            {
+                respuesta.Headers.RetryAfter = "5";
+                return TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            return TypedResults.Accepted((string?)null, new SolicitudAceptada(matricula, cola.Pendientes));
+        });
+
         app.MapPost("/inspecciones/{matricula}", async Task<Results<Ok<InspeccionDto>, NotFound<string>>> (string matricula, PeticionInspeccion peticion, TallerEnVivo taller, CancellationToken cancelacion) =>
         {
             try
@@ -108,3 +132,5 @@ public static class ApiTaller
 }
 
 public sealed record PeticionInspeccion(string Email, IReadOnlyList<string>? Defectos);
+
+public sealed record SolicitudAceptada(string Matricula, int Pendientes);
