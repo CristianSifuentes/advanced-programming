@@ -25,4 +25,17 @@
     <InternalsVisibleTo Include="AutoShop.Tests" />
   </ItemGroup>
 
+  <!--
+    Los textos traducidos de AutoShop.Store (lección 14) viven en ensamblados SATÉLITE (en/, pt/). Native AOT los
+    incrusta en el binario (el item IlcSatelliteAssembly), pero en .NET 11.0.0 solo recoge los de paquetes NuGet y
+    los del propio proyecto, no los de un ProjectReference: el binario respondía en español con idioma en-GB, aunque
+    con JIT funcionaba. Lo detectó probar el BINARIO publicado, no el código. Este target añade los que faltan.
+  -->
+  <Target Name="IncrustarSatelitesDeReferencias" AfterTargets="_ComputeIlcCompileInputs" BeforeTargets="ComputeIlcCompileInputs">
+    <ItemGroup>
+      <IlcSatelliteAssembly Include="@(ResolvedFileToPublish)"
+                            Condition="$([System.String]::Copy('%(Filename)%(Extension)').EndsWith('.resources.dll')) and '%(ResolvedFileToPublish.AssetType)' != 'resources'" />
+    </ItemGroup>
+  </Target>
+
 </Project>

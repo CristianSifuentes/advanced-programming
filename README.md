@@ -535,6 +535,7 @@ Matices respecto al artículo:
 - AOT se decide por ejecutable, no por solución. La API sigue con JIT (SignalR y el conector de MySQL usan reflexión); a las bibliotecas solo se les pide ser compatibles.
 - Lo valioso son los analizadores. Con `TreatWarningsAsErrors`, un uso incompatible no compila, en vez de fallar en producción.
 - Se publica un binario por plataforma.
+- Hay que probar el **binario publicado**, no solo el código. Con JIT, `--idioma en-GB` respondía en inglés. El binario nativo respondía en español: en .NET 11.0.0, Native AOT no incrusta los ensamblados satélite (`en/`, `pt/`) que llegan por un `ProjectReference`. Un target en `AutoShop.Cli.csproj` los añade.
 - La demo mide el arranque del binario nativo frente al mismo `autoshop.dll` ejecutado con `dotnet`.
 
 | Regla (proyecto con `IsAotCompatible`) | Error |
