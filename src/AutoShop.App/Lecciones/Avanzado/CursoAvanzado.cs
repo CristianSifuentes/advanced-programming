@@ -33,6 +33,7 @@ public static class CursoAvanzado
         (15, "SignalR", Avanzado15SignalR.EjecutarAsync),
         (16, "Comparar objetos", Avanzado16CompararObjetos.EjecutarAsync),
         (17, "Logs", Avanzado17Logs.EjecutarAsync),
+        (18, "Native AOT", Avanzado18NativeAot.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)

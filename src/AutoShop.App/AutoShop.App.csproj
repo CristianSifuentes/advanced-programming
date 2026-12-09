@@ -12,6 +12,7 @@
     <ProjectReference Include="..\AutoShop.Data\AutoShop.Data.csproj" />
     <ProjectReference Include="..\AutoShop.Externos\AutoShop.Externos.csproj" />
     <ProjectReference Include="..\AutoShop.Api\AutoShop.Api.csproj" />
+    <ProjectReference Include="..\AutoShop.Cli\AutoShop.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>
