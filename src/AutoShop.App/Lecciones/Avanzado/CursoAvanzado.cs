@@ -39,6 +39,7 @@ public static class CursoAvanzado
         (21, "Utilidad de los tests de integración", Avanzado21UtilidadTestsIntegracion.EjecutarAsync),
         (22, "ValueTask", Avanzado22ValueTask.EjecutarAsync),
         (23, "Channels", Avanzado23Channels.EjecutarAsync),
+        (24, "Qué hace la CPU con código síncrono y asíncrono", Avanzado24CpuSincronoAsincrono.EjecutarAsync),
     ];
 
     public static async Task EjecutarAsync(IReadOnlyList<string> argumentos)
