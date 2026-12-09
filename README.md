@@ -83,6 +83,8 @@ Cada lección se desarrolla en su rama `features/NN-tema`, creada desde `develop
 
 22. [ValueTask](#22-valuetask)
 
+23. [Channels](#23-channels)
+
 ---
 
 ## 1. Delegados
@@ -691,6 +693,43 @@ Matices respecto al artículo:
 | `.Result` de un `ValueTask` que puede no haber terminado | CA2012 |
 | Llamarlo y descartarlo sin esperarlo | CA2012 |
 | `Task.WhenAll` con `ValueTask` (solución: `.AsTask()`) | CS1503 |
+
+---
+
+## 23. Channels
+
+Hasta ahora una inspección pedida por la API se hacía **dentro** de la petición: el cliente esperaba a la inspección, al guardado y al aviso. Ahora la API solo **encola** la solicitud y responde `202 Accepted`. Un trabajador en segundo plano las va sacando, y el resultado llega a las pantallas por SignalR (lección 15), como antes.
+
+```bash
+curl -i -X POST http://localhost:5080/inspecciones/1234-bcd/cola -H "Content-Type: application/json" -d '{"email":"ana@example.com","defectos":["Frenos"]}'
+```
+
+| Dónde | Qué muestra |
+|---|---|
+| [ColaInspecciones.cs](src/AutoShop.Store/Canales/ColaInspecciones.cs) | `Channel.CreateBounded` con `FullMode = Wait`. `TryEncolar` no espera y es para la API; `EncolarAsync` espera hueco y es para productores que pueden esperar. También `Cerrar`, `Terminada` y `Pendientes`. |
+| `ProcesadorInspecciones` | N trabajadores leyendo con `ReadAllAsync` del mismo canal. Cada solicitud la procesa uno solo, y un fallo se informa sin parar al trabajador. |
+| [TrabajadorInspecciones.cs](src/AutoShop.Api/Inspecciones/TrabajadorInspecciones.cs) | El consumidor de la API (`BackgroundService`). Al parar, cierra la cola y termina lo pendiente. |
+| `POST /inspecciones/{matricula}/cola` | `202 Accepted` con la posición en la cola, `404` si el vehículo no existe y `503` con `Retry-After: 5` si la cola está llena (capacidad en `Inspecciones:Capacidad`) |
+
+Demostración en [Avanzado23Channels.cs](src/AutoShop.App/Lecciones/Avanzado/Avanzado23Channels.cs) · pruebas en [ChannelsTests.cs](tests/AutoShop.Tests/Avanzado/ChannelsTests.cs).
+
+| Demo | Resultado |
+|---|---|
+| 20 solicitudes con una cola de 5 plazas y un consumidor lento | La cola nunca pasa de 5: el productor va al ritmo del consumidor (contrapresión) |
+| 20 inspecciones de 40 ms | 1 trabajador: ~820 ms · 4 trabajadores: ~210 ms |
+| Tiempo hasta que el consumidor se entera de que hay trabajo | `ConcurrentQueue` con sondeo cada 50 ms: ~27 ms de media · `Channel` con `await`: ~0,4 ms |
+| Cerrar con solicitudes pendientes | No acepta más, pero procesa las 6 que tenía |
+
+Matices respecto al artículo:
+- La cola debería estar acotada casi siempre. Un canal sin límite convierte un pico de carga en memoria que crece sin fin. Con límite, el productor se entera en el momento y la API puede responder 503.
+- `FullMode = Wait` no pierde nada. `DropOldest` y `DropNewest` sirven para datos que caducan, como las lecturas de un sensor, no para inspecciones.
+- `Channel` vive **en memoria**: si el proceso se cae, lo encolado se pierde. El trabajo que no puede perderse necesita una cola persistente (RabbitMQ, Service Bus) o el patrón outbox.
+
+| Regla | Error |
+|---|---|
+| Leer desde un `ChannelWriter` (escritor y lector son tipos distintos) | CS1061 |
+| `await foreach` directamente sobre un `ChannelReader` (hay que usar `ReadAllAsync()`) | CS8411 |
+| Descartar el `ValueTask` de `WriteAsync` | CA2012 |
 
 ---
 
